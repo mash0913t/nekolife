@@ -465,7 +465,7 @@ export function insideKit(K) {
     // カウンター と レジ
     box('planks', 7.8, 0, -10.6, 10.3, 0.95, -9.9, rgb('#d2622a')); box('planks', 7.75, 0.95, -10.65, 10.35, 1.0, -9.85, C.woodLight); box('glossy', 9.6, 1.0, -10.5, 10.1, 1.3, -10.0, C.dark, NC);
     for (let i = 0; i < 5; i++) sph('glossy', 8.05 + i * 0.3, 1.06, -10.2, 0.11, 0.07, 0.09, BR[i % 5]);
-    shelf(7.8, iz0, 10.3, iz0 + 0.3, 1.3, 1.2, 'x', 1, { box: true, n: 3, c: C.woodLight });
+    shelf(7.8, iz0, 10.3, iz0 + 0.3, 1.66, 1.0, 'x', 1, { box: true, n: 3, c: C.woodLight });
     P.pan = { x: 9.0, y: 0.02, z: -11.0, yaw: 0 };
     // パンの たな（しま）
     table(4.4, -8.5, 7.4, -7.2, 0.02, 0.8, C.woodLight); for (let r = 0; r < 3; r++) { bt('plain').box(4.55, 0.8, -8.4 + r * 0.42, 7.25, 0.83, -8.1 + r * 0.42, { c: rgb('#e8d8b8') }); for (let i = 0; i < 7; i++) sph('glossy', 4.75 + i * 0.37, 0.9, -8.25 + r * 0.42, 0.14, 0.085, 0.11, BR[(i + r) % 5]); }

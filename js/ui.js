@@ -193,7 +193,7 @@ export class UI {
   // ---- はじめの画面 ----
   title(hasSave) {
     return new Promise((res) => {
-      const bN = $('t-new'), bL = $('t-load'); bL.hidden = !hasSave; $('t-note').hidden = window.top === window; // わくの なか（Claude の ページ）では きろくが きえることが ある
+      const bN = $('t-new'), bL = $('t-load'); bL.hidden = !hasSave;
       const btns = hasSave ? [bL, bN] : [bN];
       const done = (v) => { $('title').hidden = true; this.titleP = null; this.audio.ui('ok'); res(v); };
       bN.onclick = () => done('new'); bL.onclick = () => done('load');

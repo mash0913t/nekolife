@@ -163,8 +163,6 @@ kbd { font: inherit; font-size: 0.85em; min-width: 1.9em; padding: 0.15em 0.5em;
 #title .lead { margin: 0; max-width: 24em; line-height: 1.9; text-shadow: 0 1px 6px rgba(10, 50, 120, 0.8); }
 #title .col { display: flex; flex-direction: column; gap: 0.5em; width: min(100%, 17em); }
 #title .btn { text-align: left; font-size: 1.1em; }
-#t-note { margin: 0; max-width: 26em; font-size: 0.9em; line-height: 1.7; text-shadow: 0 1px 6px rgba(10, 50, 120, 0.8); }
-#t-note a { color: var(--me); font-weight: 900; }
 #make { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding: 14px clamp(10px, 3vw, 44px); }
 #make .panel { pointer-events: auto; width: min(100%, 27em); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75em; padding: 1em 1.2em 1.2em; background: rgba(255, 255, 255, 0.95); color: var(--sumi); border: 5px solid var(--ai); border-radius: 22px; box-shadow: 0 10px 30px rgba(10, 50, 120, 0.35); }
 #make h2 { margin: 0; font-family: var(--f-title); font-weight: 400; letter-spacing: 0.04em; font-size: 1.3em; }
@@ -298,7 +296,6 @@ body.touch #mapbtn { right: calc(16px + 7.4em); }
     <h1>ねこ<span>ライフ</span></h1>
     <p class="lead">しらない まちに やってきた いっぴきの ねこ。<br>へいを あるき、やねに のぼり、だれと いきるかは じぶんで きめる。</p>
     <div class="col"><button class="btn main" id="t-new">はじめから</button><button class="btn" id="t-load" hidden>つづきから</button></div>
-    <p id="t-note" hidden>この ページでは、とじると きろくが きえることが あります。<a href="https://mash0913t.github.io/nekolife/" target="_blank" rel="noopener">きろくが のこる ページで あそぶ</a></p>
   </div>
   <div id="make" hidden><div class="panel">
     <h2>どんな ねこに する？</h2>

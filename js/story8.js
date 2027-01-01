@@ -117,7 +117,7 @@ export const IslandLife = {
   people8(ph, c) {
     const g = this.g, P = g.town.points, on = g.islandOn, rain = g.live.raining;
     ph('shimaobaa', on && c >= 6 && c < 19.5 ? (rain ? 'shade' : 'bench') : '', (h) => (h.slot === 'bench' ? h.place(P.shimaobaa.x, P.shimaobaa.y, P.shimaobaa.z, P.shimaobaa.yaw, true) : h.place(P.obaaShade.x, P.obaaShade.y, P.obaaShade.z, -Math.PI / 2)));
-    ph('ryoshi', on && c >= 5.5 && c < 18 ? (c < 10 ? 'pier' : 'himono') : '', (h) => (h.slot === 'pier' ? h.place(P.iPier.x - 2.4, 0.02, P.iPier.z - 9.5, 0.4) : h.place(P.himono.x + 3.2, 0.02, P.himono.z + 1.0, -Math.PI / 2)));
+    ph('ryoshi', on && c >= 5.5 && c < 18 ? (c < 10 ? 'pier' : 'himono') : '', (h) => (h.slot === 'pier' ? h.place(P.iPier.x - 1.2, 0.03, P.iPier.z - 8.4, 0.4) : h.place(P.himono.x + 3.2, 0.02, P.himono.z + 1.0, -Math.PI / 2)));
   },
   update8(dt) {
     const g = this.g, st = this.st, f = st.flags, d = st.daily, p = g.player.pos, pl = g.player; if (!g.islandOn) return;

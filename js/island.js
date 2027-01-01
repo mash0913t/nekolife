@@ -7,7 +7,7 @@ import { ISLAND } from './npc.js';
 export function buildIsland(K, IN) {
   const { bt, box, flat, cyl, hcyl, sph, house, sign, tree, bench, crate, paperLantern, pot, C, rr, col, info } = K;
   const P = {}, r0 = info.rooms.length, SAND = rgb('#f3e4bd'), ROCK = rgb('#8a8f93'), DARK = rgb('#6a6e72');
-  const rock = (x, z, s, h = s * 0.8, c = ROCK) => { box('stone', x - s, -1.4, z - s * 0.8, x + s, h, z + s * 0.8, c); sph('stone', x, h, z, s * 1.05, s * 0.5, s * 0.85, c); };
+  const rock = (x, z, s, h = s * 0.8, c = ROCK) => { box('stone', x - s, -1.4, z - s * 0.8, x + s, h, z + s * 0.8, c); sph('stone', x, h, z, s * 1.05, s * 0.5, s * 0.85, c); col.dome(x, h, z, s * 1.05, s * 0.5, s * 0.85); };
 
   // ================= しまの じめん（すな・くさ） =================
   for (const [x0, z0, x1, z1] of [[-34, -24, 34, 28], [-42, -12, 42, 18], [-26, -33, 26, 36], [-38, -20, 38, 24]]) box('sand', x0, -1.6, z0, x1, 0, z1, SAND, { tu: 2 });
@@ -62,7 +62,7 @@ export function buildIsland(K, IN) {
 
   // ================= けんかの いわば（ひがし） =================
   flat('sand', 9, -13, 20, -1, 0.025, rgb('#efe0c0')); for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; rock(14.5 + Math.cos(a) * 5.2, -7 + Math.sin(a) * 4.6, rr(0.3, 0.5), 0.35); }
-  box('stone', 13, 0, -11.6, 16, 0.9, -9.2, DARK); sph('stone', 14.5, 0.9, -10.4, 1.6, 0.35, 1.3, DARK); P.arena = { x: 14.5, y: 0.03, z: -6.5 }; P.iwaoRock = { x: 14.5, y: 1.2, z: -10.4 };
+  box('stone', 13, 0, -11.6, 16, 0.9, -9.2, DARK); sph('stone', 14.5, 0.9, -10.4, 1.6, 0.35, 1.3, DARK); col.dome(14.5, 0.9, -10.4, 1.6, 0.35, 1.3); P.arena = { x: 14.5, y: 0.03, z: -6.5 }; P.iwaoRock = { x: 14.5, y: 1.25, z: -10.4 };
 
   // ================= みはらしの おか（きた） =================
   for (let i = 0; i < 8; i++) { const hx = 16 - i * 1.7, hz = 9.5 - i * 0.95, y0 = i * 0.62, y1 = y0 + 0.62; box('dirt', -hx, y0, -21 - hz, hx, y1, -21 + hz, rgb('#b89868'), { tu: 2 }); flat('grass', -hx, -21 - hz, hx, -21 + hz, y1 + 0.012); }

@@ -71,7 +71,7 @@ export function buildWestHill(K, IN) {
   // せんたくもの（ものほしざお）
   cyl('metal', -67.2, 2.4, 20.5, 0.04, 1.9, rgb('#9aa0a8'), { seg: 6, col: false }); cyl('metal', -67.2, 2.4, 23.2, 0.04, 1.9, rgb('#9aa0a8'), { seg: 6, col: false }); hcyl('metal', -67.2, 4.25, 21.85, 0.02, 2.7, 'z', rgb('#9aa0a8'), { seg: 6, col: false });
   for (const [z, c, w] of [[20.9, '#ffffff', 0.5], [21.6, '#88b8f0', 0.6], [22.4, '#f0c0d0', 0.5], [23.0, '#e8e8c0', 0.4]]) bt('cloth').box(-67.24, 3.3, z - w / 2, -67.16, 4.22, z + w / 2, { c: rgb(c) });
-  P.sentaku = { x: -66.0, y: 2.4, z: 21.9 }; P.okaobaa = { x: -70.0, y: 2.4, z: 22.6, yaw: 0 }; P.okaobaaHome = { x: -70.5, y: 2.4, z: 23.3, yaw: 0 };
+  P.sentaku = { x: -66.0, y: 2.4, z: 21.9 }; P.okaobaa = { x: -70.0, y: 2.4, z: 22.6, yaw: 0 }; P.okaobaaHome = { x: -65.6, y: 2.92, z: 27, yaw: -Math.PI / 2 }; // ベンチに すわる
   pot(-69.0, 23.3, 2.4, '#f04060'); pot(-71.5, 23.3, 2.4, '#ffd040'); pot(-72.5, 23.3, 2.4, '#f08090'); bench(-65.6, 27, 'z', 2.4);
   box('plain', -70.9, 2.4, 22.0, -70.5, 2.42, 22.4, rgb('#e8e8e8')); P.momoSara = { x: -70.7, y: 2.4, z: 22.2 };
   treeAt(-70, 2.4, -38, { h: 6, r: 2.2 });
@@ -109,7 +109,7 @@ export function buildWestHill(K, IN) {
   cyl('metal', -108.4, 6.0, 0, 0.06, 1.1, rgb('#4a4a50'), { seg: 8 }); hcyl('metal', -108.6, 7.15, 0, 0.09, 0.5, 'x', rgb('#c8a040'), { seg: 8, col: false });
   cyl('bark', -103, 6.0, 6.5, 0.07, 2.3, C.woodDark, { seg: 6 }); sign('ゆうひの おか', [[-102, 7.8, 6.55], [-104, 7.8, 6.55], [-104, 8.2, 6.55], [-102, 8.2, 6.55]], { bg: '#fff6dc', fg: '#8a3a2a', w: 256, h: 56, two: true });
   // ねこいし（おおきな いし）
-  box('stone', -101.2, 6.0, 12.6, -98.8, 6.7, 14.4, ROCK); sph('stone', -100, 6.7, 13.5, 1.3, 0.5, 1.0, ROCK);
+  box('stone', -101.2, 6.0, 12.6, -98.8, 6.7, 14.4, ROCK); sph('stone', -100, 6.7, 13.5, 1.3, 0.5, 1.0, ROCK); col.dome(-100, 6.7, 13.5, 1.3, 0.5, 1.0);
   P.yuhi = { x: -107, y: 6.0, z: 0 }; P.gakuseiYuhi = { x: -108.6, y: 6.0, z: -2.2, yaw: -1.57 };
   treeAt(-106, 6.0, -18, { h: 7.5, r: 2.8, tint: '#5fbf40' }); treeAt(-105, 6.0, 20, { h: 6.5, r: 2.4 }); treeAt(-96, 6.0, 24, { h: 5.5, r: 2.0 });
   // かどの はら（けしきだけ）

@@ -279,7 +279,7 @@ export const PortStory = {
     const list = ['mugi', 'saba', 'luna', 'yuki', 'hachi', 'gonzo', 'nagi', 'maru', 'mikeba', 'ryu', 'chibi'].filter((id) => id !== st.follower);
     list.forEach((id, i) => { const c = N[id]; c.setAnchor('matsuri' + i, true); c.t = 999; c.m.yaw = yaw + (i % 3 - 1) * 0.1; c.hold = true; });
     if (f.mameHome && st.follower !== 'mame') { N.mame.setAnchor('matsuriM', true); N.mame.hold = true; }
-    const seat = [['tome', 9.0], ['gen', 9.7], ['sora', 8.4], ['eki', 10.4]]; for (const [id, x] of seat) { const h = H[id]; h.slot = 'fes'; h.path = null; h.place(x, 0.3, id === 'sora' ? 94.5 : 95.0, yaw); h.show(true); }
+    const seat = [['tome', 9.0], ['gen', 9.7], ['sora', 8.4], ['eki', 7.7]]; for (const [id, x] of seat) { const h = H[id]; h.slot = 'fes'; h.path = null; h.place(x, 0.3, id === 'sora' ? 94.5 : 95.0, yaw); h.show(true); }
     pl.m.place(7.05, 0.3, 91.9, yaw); pl.pose = 'sit'; if (st.follower) { const c = N[st.follower]; c.hold = true; c.place(6.72, 0.3, 91.95, yaw); c.forcePose = 'sit'; }
     g.rig.cine = { pos: V(8.4, 2.0, 83.6), look: V(-4, 6.2, 118), fov: 60, rate: 2, snap: true }; L.fwOn = true; L.fwT = 1.2;
     await g.wait(0.6); await g.ui.fade(false);

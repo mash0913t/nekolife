@@ -24,7 +24,7 @@ export function buildOutskirts(K, IN) {
   const lvl = (x, z) => { let y = 0; for (let i = 0; i < 5; i++) if (Math.abs(x) <= HX[i] && Math.abs(z - CZ) <= HZ[i]) y = 1.2 * (i + 1); return y; };
   const bamboo = (x, z, n, w, d) => { for (let i = 0; i < n; i++) { const bx = x + rr(-w, w), bz = z + rr(-d, d), y0 = lvl(bx, bz), h = rr(5, 8), g = rgb('#8cc96e', rr(0.85, 1.1)); cyl('plain', bx, y0, bz, 0.07, h, g, { seg: 6, col: false }); for (let k = 0; k < 4; k++) card(bx + rr(-0.5, 0.5), y0 + h - 2.2 + k * 0.6, bz + rr(-0.5, 0.5), rr(0.5, 0.8), rgb('#9ad46a', rr(0.9, 1.15)), null, 'leaves'); } };
   const grassOn = (x0, z0, x1, z1, n) => { for (let i = 0; i < n; i++) { const s = rr(0.35, 0.8), x = rr(x0, x1), z = rr(z0, z1); card(x, lvl(x, z) + s * 0.42, z, s, rgb('#8ad858', rr(0.85, 1.2)), null, 'blade'); } };
-  const rock = (x, y, z, s, h, c = ROCK) => { box('stone', x - s, y, z - s * 0.8, x + s, y + h, z + s * 0.8, c); sph('stone', x, y + h, z, s * 1.05, s * 0.5, s * 0.85, c); };
+  const rock = (x, y, z, s, h, c = ROCK) => { box('stone', x - s, y, z - s * 0.8, x + s, y + h, z + s * 0.8, c); sph('stone', x, y + h, z, s * 1.05, s * 0.5, s * 0.85, c); col.dome(x, y + h, z, s * 1.05, s * 0.5, s * 0.85); };
 
   // ================= きた：うらやま =================
   flat('grass', -70, -126, 70, -46.5, 0.004); flat('dirt', -1.7, -67, 1.7, -44.3, 0.012);
@@ -64,9 +64,9 @@ export function buildOutskirts(K, IN) {
   box('stone', -0.8, 6, -101.8, 0.8, 6.9, -100.2, ROCK); box('planks', -0.55, 6.9, -101.55, 0.55, 7.85, -100.45, C.woodDark); gable(-0.9, -101.9, 0.9, -100.1, 7.85, { mat: 'kawara', ridge: 'x', over: 0.22, pitch: 0.5 });
   bt('cloth').box(-0.3, 7.0, -100.5, 0.3, 7.3, -100.4, { c: C.red }); cyl('metal', -0.45, 6.9, -100.2, 0.08, 0.1, C.steel, { seg: 8, col: false }); cyl('metal', 0.45, 6.9, -100.2, 0.08, 0.1, C.steel, { seg: 8, col: false });
   cyl('bark', 6, 6, -93, 0.07, 2.4, C.woodDark, { seg: 6 }); sign('うらやま さんちょう', [[5, 7.9, -93.1], [7, 7.9, -93.1], [7, 8.3, -93.1], [5, 8.3, -93.1]], { bg: '#ffffff', fg: '#2b3a6a', w: 256, h: 56, two: true });
-  box('stone', -8.4, 6, -93.4, -5.6, 6.8, -90.6, rgb('#7a7f83')); sph('stone', -7, 6.8, -92, 1.5, 0.3, 1.5, rgb('#7a7f83'));
+  box('stone', -8.4, 6, -93.4, -5.6, 6.8, -90.6, rgb('#7a7f83')); sph('stone', -7, 6.8, -92, 1.5, 0.3, 1.5, rgb('#7a7f83')); col.dome(-7, 6.8, -92, 1.5, 0.3, 1.5);
   grassOn(-10, -98, 10, -90, 18);
-  P.hokora = { x: 0, y: 6.02, z: -98.4 }; P.summitView = { x: 0, y: 6.02, z: -88.9 }; P.yamaRock = { x: -7, y: 6.8, z: -92 }; P.hoshi = { x: 4, y: 6.02, z: -96 };
+  P.hokora = { x: 0, y: 6.02, z: -98.4 }; P.summitView = { x: 0, y: 6.02, z: -88.9 }; P.yamaRock = { x: -7, y: 7.1, z: -92 }; P.hoshi = { x: 4, y: 6.02, z: -96 };
 
   // ================= ひがし：ねこがわ =================
   flat('grass', 46.2, -47, 70, -2.9, 0.004); flat('grass', 46.2, 2.9, 70, 44, 0.004); flat('grass', 70, -126, 72, 64, 0.004); flat('grass', 80, -126, 112, 64, 0.004);
@@ -88,7 +88,8 @@ export function buildOutskirts(K, IN) {
   box('concrete', 69.5, 0.25, -3.2, 82.5, 0.55, 3.2, rgb('#d8d4cc')); slope('concrete', 67.3, -3.2, 69.5, 3.2, 'x', 0, 0.55, rgb('#d8d4cc')); slope('concrete', 82.5, -3.2, 84.7, 3.2, 'x', 0.55, 0, rgb('#d8d4cc'));
   for (const s of [-1, 1]) { for (let x = 69.8; x <= 82.4; x += 2.1) cyl('metal', x, 0.55, s * 3.05, 0.05, 1.0, rgb('#4a6a3a'), { seg: 8 }); hcyl('metal', 76.1, 1.5, s * 3.05, 0.04, 12.8, 'x', rgb('#4a6a3a')); hcyl('metal', 76.1, 1.05, s * 3.05, 0.03, 12.8, 'x', rgb('#4a6a3a')); }
   cyl('bark', 68.6, 0, 3.9, 0.07, 1.9, C.woodDark, { seg: 6 }); sign('ねこがわばし', [[69.4, 1.45, 3.95], [67.8, 1.45, 3.95], [67.8, 1.85, 3.95], [69.4, 1.85, 3.95]], { bg: '#fff6dc', fg: '#2b3a6a', w: 256, h: 64, two: true });
-  P.nekobashi = { x: 76, y: 0.57, z: 0 }; P.bridgeUnder = { x: 76, y: -0.53, z: 0 };
+  P.nekobashi = { x: 76, y: 0.57, z: 0 }; P.bridgeUnder = { x: 76, y: -0.22, z: 0 };
+  box('gravel', 74.8, -0.6, -2.3, 77.8, -0.24, 2.3, rgb('#d8d0c0'), { tu: 1.5 }); // はしの したの なかす（ここだけ ぬれない）
   // あし・つりびと・ながれもの・ほたる
   for (let i = 0; i < 34; i++) { const x = 80.2 + rr(0, 1.6), z = 16 + rr(0, 20), h = rr(1.2, 1.9); cyl('plain', x, 0, z, 0.03, h, rgb('#b8c070', rr(0.85, 1.1)), { seg: 5, col: false }); sph('plain', x, h, z, 0.05, 0.16, 0.05, rgb('#8a6a40')); }
   for (let i = 0; i < 16; i++) { const x = 70.2 + rr(0, 1.6), z = -40 + rr(0, 12), h = rr(1.0, 1.6); cyl('plain', x, 0, z, 0.03, h, rgb('#b8c070', rr(0.85, 1.1)), { seg: 5, col: false }); }
@@ -98,7 +99,7 @@ export function buildOutskirts(K, IN) {
   // はたけ・かかし・のうか
   flat('dirt', 86, -28, 108, 28, 0.01);
   for (let z = -26; z <= 26; z += 2.6) { box('dirt', 86.4, 0, z - 0.55, 107.6, 0.22, z + 0.55, rgb('#8a6a48'), { col: false }); for (let x = 87.2; x < 107.4; x += 1.45) sph('plain', x, 0.3, z, rr(0.3, 0.42), rr(0.22, 0.3), rr(0.3, 0.42), rgb('#5fb048', rr(0.85, 1.15))); }
-  { const x = 97, z = -31; cyl('bark', x, 0, z, 0.06, 2.0, C.woodDark, { seg: 6 }); box('bark', x - 0.75, 1.45, z - 0.06, x + 0.75, 1.57, z + 0.06, C.woodDark); bt('cloth').box(x - 0.3, 1.1, z - 0.14, x + 0.3, 1.75, z + 0.14, { c: C.blue });
+  { const x = 97, z = -31; cyl('bark', x, 0, z, 0.06, 2.0, C.woodDark, { seg: 6 }); box('bark', x - 0.75, 1.45, z - 0.06, x + 0.75, 1.57, z + 0.06, C.woodDark); bt('cloth').box(x - 0.3, 1.1, z - 0.14, x + 0.3, 1.75, z + 0.14, { c: C.blue }); col.box(x - 0.3, 1.1, z - 0.14, x + 0.3, 1.75, z + 0.14); col.box(x - 0.16, 1.75, z - 0.16, x + 0.16, 2.66, z + 0.16); // からだと あたま
     sph('plain', x, 2.15, z, 0.2, 0.22, 0.2, rgb('#f0d8a0')); cyl('cloth', x, 2.3, z, 0.36, 0.08, rgb('#d8b870'), { seg: 10, col: false }); cyl('cloth', x, 2.36, z, 0.2, 0.3, rgb('#d8b870'), { seg: 10, col: false });
     P.kakashi = { x, y: 0.02, z: z + 1.6 }; }
   house({ x0: 100, x1: 107, z0: 34, z1: 41, floors: 1, wall: '#f0e0c0', roof: 'kawara', door: { side: 'w', at: 0.5 }, ridge: 'z' });
@@ -113,8 +114,8 @@ export function buildOutskirts(K, IN) {
       { id: 'bigtree', name: 'くすのきの いちばん うえの えだ', x: P.bigtree.x, y: P.bigtree.y - 0.3, z: P.bigtree.z, r: 1.4 },
       { id: 'summit', name: 'うらやまの てっぺん（ヤマの いわ）', x: P.yamaRock.x, y: 6.8, z: P.yamaRock.z, r: 1.4 },
       { id: 'koyaRoof', name: 'やまごやの やね', x: -24.5, y: 6.2, z: -98, r: 2.6 },
-      { id: 'bridgeUnder', name: 'ねこがわばしの した', x: 76, y: -0.55, z: 0, r: 1.8 },
-      { id: 'kakashi', name: 'かかしの かた', x: 97, y: 1.57, z: -31, r: 0.7 },
+      { id: 'bridgeUnder', name: 'ねこがわばしの した', x: 76, y: -0.24, z: 0, r: 1.8 },
+      { id: 'kakashi', name: 'かかしの かた', x: 97, y: 1.66, z: -31, r: 0.7 },
     ],
     zones: [
       { id: 'y_sancho', name: 'うらやまの てっぺん', x0: -12, z0: -104, x1: 12, z1: -88 }, { id: 'y_koya', name: 'やまごや', x0: -28, z0: -102, x1: -20, z1: -91 },

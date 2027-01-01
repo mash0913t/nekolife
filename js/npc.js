@@ -98,9 +98,9 @@ export const ANCHORS = {
   ginjiShop: H(-7.2, 0, 5.6, 0.6, 0.7, ['sit', 'loaf']), ginjiNight: H(-11.6, 0, 5.2, 3.14, 0.4, ['loaf', 'sit']),
   ameEki: A(21.2, 0, 55.4, 0.8, 0.5, ['loaf', 'sit']), amePark: A(-38.4, 0.45, 29.7, 1.57, 0, ['loaf', 'sit']),
   dobuLot: H(-24, 0, -30, 0.8, 2.5, ['stand', 'sit']), dobuBox: H(-10.7, 2.9, -28.5, 0.4, 0, ['sleep', 'loaf']),
-  nora1: A(-8.4, 0, -13.2, 1.57, 2.2, ['stand', 'sit']), nora2: A(24.5, 0, -13.4, -1.57, 2, ['stand', 'sit']), nora3: A(33, 0, -18.4, 0, 2.5, ['stand', 'sit']),
+  nora1: A(-8.4, 0, -13.2, 1.57, 2.2, ['stand', 'sit']), nora2: A(13, 0, -13.5, -1.57, 2, ['stand', 'sit']), nora3: A(33, 0, -18.4, 0, 2.5, ['stand', 'sit']),
   // ---- ねこじま ----
-  iwaoRock: I(14.5, 1.2, -10.4, 0, 0, ['loaf', 'sit']), iwaoCave: I(33.5, 0, -11.5, -2.2, 0.6, ['loaf', 'sit']),
+  iwaoRock: I(14.5, 1.25, -10.4, 0, 0, ['loaf', 'sit']), iwaoCave: I(33.5, 0, -11.5, -2.2, 0.6, ['loaf', 'sit']),
   funaJizo: I(-7.6, 0, -9.7, 0.8, 0.5, ['loaf', 'sit']), funaHill: I(1.6, 4.96, -20.4, 0, 0.5, ['sit', 'loaf']),
   shioPier: I(-1.0, 0.37, 29.5, 2.6, 0.8, ['sit', 'stand']), shioIso: I(26.2, 0, 15.3, 0.6, 1.2, ['stand', 'sit']),
   namiObaa: I(3.6, 0, 9.5, -1.57, 0.6, ['sit', 'loaf']), namiPlaza: I(-2.5, 0, 1.0, 0.4, 1.4, ['sit', 'loaf']),
@@ -112,10 +112,10 @@ export const ANCHORS = {
   hotateIso: I(22.5, 0, 17.5, 0, 1.0, ['loaf', 'sit']), hotatePlaza: I(-5.5, 0, 4.0, 1.2, 0.8, ['loaf', 'sit']),
   islandLot: I(14.5, 0, -6.5, 0, 3.2, ['sit', 'stand']),
   // ---- うらやま・ねこがわ ----
-  yamaRock: A(-7, 6.8, -92, 0.3, 0, ['loaf', 'sit']), yamaKoya: A(-24.0, 3.6, -91.8, 0, 0.5, ['loaf', 'sit']), yamaTree: A(-20.8, 3.6, -80.0, 0.6, 0.8, ['sit', 'loaf']),
-  ayuKawara: A(75.6, -0.24, 20, -0.3, 1.2, ['stand', 'sit']), ayuUnder: A(76.6, -0.55, 0.8, -1.57, 0.6, ['loaf', 'sit']), ayuDote: A(65, 1.21, 12, 1.57, 1.0, ['sit', 'loaf']),
+  yamaRock: A(-7, 7.1, -92, 0.3, 0, ['loaf', 'sit']), yamaKoya: A(-24.0, 3.6, -91.8, 0, 0.5, ['loaf', 'sit']), yamaTree: A(-20.8, 3.6, -80.0, 0.6, 0.8, ['sit', 'loaf']),
+  ayuKawara: A(75.6, -0.24, 20, -0.3, 1.2, ['stand', 'sit']), ayuUnder: A(76.6, -0.24, 0.8, -1.57, 0.6, ['loaf', 'sit']), ayuDote: A(65, 1.21, 12, 1.57, 1.0, ['sit', 'loaf']),
   // ---- にしの おか ----
-  ginIshi: A(-100, 6.7, 13.5, 1.57, 0, ['loaf', 'sit']), ginPark: A(-91.2, 4.8, -24.0, 0, 0.8, ['loaf', 'sit']), ginDokan: A(-78.6, 3.6, 31.0, 0, 0.5, ['loaf', 'sit']),
+  ginIshi: A(-100, 7.2, 13.5, 1.57, 0, ['loaf', 'sit']), ginPark: A(-91.2, 4.8, -24.0, 0, 0.8, ['loaf', 'sit']), ginDokan: A(-78.6, 3.6, 31.0, 0, 0.5, ['loaf', 'sit']),
   momoDokan: A(-76.2, 3.6, 26.5, 1.57, 0.6, ['sit', 'stand', 'loaf']), momoHouse: A(-70.7, 2.4, 21.6, 0, 0.6, ['sit', 'stand']),
   // ---- ひがし ひかり ----
   himeShop: H(76.5, 0, 5.3, Math.PI, 0.8, ['sit', 'loaf', 'stand']), himeSakura: H(80.6, 0, 13.6, 1.57, 0.9, ['sit', 'loaf']), himeRouka: H(48, 3.25, 23.2, 0, 1.2, ['loaf', 'sleep']),

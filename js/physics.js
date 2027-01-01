@@ -14,6 +14,11 @@ export class Colliders {
     const c = { x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), y0: Math.min(h0, h1) - th, y1: Math.max(h0, h1), ramp: { axis, h0, h1, th }, tag: o.tag || null, nocam: true };
     this.list.push(c); return c;
   }
+  // まるい いわの うえ：みための まるみに あわせて、ひくい だんを かさねる（はこだけだと からだが いわに うまる）
+  dome(x, y, z, rx, h, rz) {
+    const n = Math.max(1, Math.ceil(h / 0.12));
+    for (let k = 1; k <= n; k++) { const f = Math.sqrt(1 - ((k - 0.5) / n) ** 2) * 0.84; this.box(x - rx * f, y, z - rz * f, x + rx * f, y + (h * k) / n, z + rz * f, { nocam: true }); }
+  }
   finalize() {
     this.grid.clear();
     const cs = this.cell;
