@@ -3,7 +3,7 @@
 import { rgb } from './geom.js';
 
 export function buildOutskirts(K, IN) {
-  const { bt, box, flat, cyl, hcyl, sph, house, sign, tree, bench, crate, card, pane, windowsRow, gable, TU, C, rr, R, col, info, DR } = K;
+  const { bt, box, flat, cyl, hcyl, sph, house, sign, tree, bench, crate, card, pane, windowsRow, gable, TU, C, rr, R, col, info, DR, unitCyl, mat4 } = K;
   const P = {}, ROCK = rgb('#8a8f93'), EARTH = rgb('#a08858'), STONE = rgb('#9a9070');
   const sideLen = (side, b) => (side === 's' || side === 'n' ? b.x1 - b.x0 : b.z1 - b.z0);
   // たかい ところにも たてられる こや
@@ -56,9 +56,16 @@ export function buildOutskirts(K, IN) {
   // くすのき（だんだん 3）と えだ
   const TX = -24, TZ = -82; tree(TX, TZ, { h: 3.6 + 10.5, r: 4.4, cards: 120, trunk: 0.5 });
   box('bark', TX + 0.5, 3.6, TZ - 1.0, TX + 1.6, 4.3, TZ + 0.2, rgb('#6a4a30')); // ねもとの こぶ
-  const branches = [[1.6, 4.3 + 1.1, 1], [-1.6, 4.3 + 2.3, -1], [1.7, 4.3 + 3.5, 1], [-1.8, 4.3 + 4.7, -1], [1.5, 4.3 + 5.9, 1]];
-  for (const [dx, y, s] of branches) box('bark', s > 0 ? TX + 0.3 : TX + dx - 1.4, y, TZ - 0.2, s > 0 ? TX + dx + 1.4 : TX - 0.3, y + 0.3, TZ + 0.2, rgb('#6a4a30'));
-  P.bigtree = { x: TX + 1.5, y: 4.3 + 5.9 + 0.3, z: TZ }; P.kusunoki = { x: TX + 3.2, y: 3.62, z: TZ + 2.0 };
+  // えだ：みきの まわりを ぐるっと まわる らせん（45どずつ・0.62ずつ たかく）。ななめ となりの えだへ とびうつって のぼる
+  const BARK = rgb('#6a4a30'), NB = 10, TOP = 10.5, RISE = 0.62;
+  for (let i = 0; i < NB; i++) {
+    const a = ((i - NB + 1) * Math.PI) / 4, y = TOP - (NB - 1 - i) * RISE, ux = Math.cos(a), uz = Math.sin(a), last = i === NB - 1, L = last ? 2.9 : 2.0, w = last ? 0.26 : 0.22;
+    bt('bark').add(unitCyl(9, 0.85), mat4(TX + (ux * L) / 2, y - 0.2, TZ + (uz * L) / 2, 0, Math.PI - a, Math.PI / 2, 0.2, L, w), { c: BARK, sv: 2 });
+    if (i % 2) col.box(TX + Math.min(ux * L, 0) - Math.abs(uz) * w, y - 0.24, TZ + Math.min(uz * L, 0) - Math.abs(ux) * w, TX + Math.max(ux * L, 0) + Math.abs(uz) * w, y, TZ + Math.max(uz * L, 0) + Math.abs(ux) * w, { nocam: true });
+    else for (let d = 0.35; d < L; d += 0.15) col.box(TX + ux * d - w * 0.8, y - 0.24, TZ + uz * d - w * 0.8, TX + ux * d + w * 0.8, y, TZ + uz * d + w * 0.8, { nocam: true });
+    for (const k of [-1, 1]) card(TX + ux * (L + 0.1) - uz * k * 0.22, y - 0.3, TZ + uz * (L + 0.1) + ux * k * 0.22, 0.6, rgb('#66b83e', 0.95 + k * 0.08), null, 'leaves');
+  }
+  P.bigtree = { x: TX + 1.5, y: TOP, z: TZ }; P.kusunoki = { x: TX + 3.2, y: 3.62, z: TZ + 2.0 };
   bench(12, -86, 'x', 4.8);
   // さんちょう：ほこら・ひょうしき・ヤマの いわ（だんだん 5）
   box('stone', -0.8, 6, -101.8, 0.8, 6.9, -100.2, ROCK); box('planks', -0.55, 6.9, -101.55, 0.55, 7.85, -100.45, C.woodDark); gable(-0.9, -101.9, 0.9, -100.1, 7.85, { mat: 'kawara', ridge: 'x', over: 0.22, pitch: 0.5 });
