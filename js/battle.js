@@ -15,6 +15,13 @@ export const MOVES = {
   roar: { name: 'おたけび', cost: 3, eff: 'atkUp', lv: 14, info: 'じぶんの こうげきを あげる' },
   puff: { name: 'けを さかだてる', cost: 2, eff: 'defUp', lv: 3, info: 'じぶんの ぼうぎょを あげる' },
   dodge: { name: 'みを かわす', cost: 3, eff: 'dodge', pri: 1, lv: 4, info: 'つぎの こうげきを よける' },
+  // ひっさつわざ：たかい ところの ねこに かつと おぼえる（story12.js）。1かいの けんかで 1どだけ つかえる。fx：とびちる もの
+  yukemuri: { name: 'ゆけむりがくれ', cost: 4, eff: 'steam', sp: true, lv: 99, fx: ['puff', '#ffffff'], info: 'きあいを かいふくして、あいての こうげきも さげる' },
+  konoha: { name: 'このはがえし', cost: 4, eff: 'counter', pow: 130, pri: 1, sp: true, lv: 99, fx: ['leaf', '#5fc040'], info: 'こうげきを よけて、つよく やりかえす' },
+  tengu: { name: 'てんぐつむじ', cost: 6, pow: 32, acc: 0.98, hits: [4, 6], anim: 'swipe', sp: true, lv: 99, fx: ['leaf', '#ff9a3a'], info: '4〜6かい かぜの ように たたく' },
+  soraotoshi: { name: 'そらおとし', cost: 7, pow: 185, acc: 0.95, anim: 'kick', windup: true, high: true, sp: true, lv: 99, fx: ['puff', '#8fd0ff'], info: 'たかく とびあがって おとす。いりょくは いちばん' },
+  flash: { name: 'とうだいフラッシュ', cost: 5, pow: 95, acc: 1, pierce: true, pri: 2, flinch: 1, anim: 'swipe', sp: true, lv: 99, fx: ['star', '#fff07a'], info: 'かならず さきに あたって、あいてを ひるませる' },
+  hoshikuzu: { name: 'ほしくずストーム', cost: 7, pow: 150, acc: 1, crit: 0.3, then: 'defDown', anim: 'kick', windup: true, sp: true, lv: 99, fx: ['star', '#c8a8ff'], info: 'ほしを ふらせる。あいての ぼうぎょも さげる' },
   rest: { name: 'ひとやすみ', cost: 0, eff: 'rest', lv: 1, info: 'スタミナと きあいを かいふく' },
 };
 export const MOVE_ORDER = ['punch', 'scratch', 'bite', 'pounce', 'kick', 'combo', 'comet', 'hiss', 'stare', 'puff', 'roar', 'dodge', 'rest'];
@@ -25,8 +32,38 @@ export const xpNeed = (lv) => 6 + lv * 6;
 const stage = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s));
 const _v = new THREE.Vector3(), _a = new THREE.Vector3();
 
+// たかい ところの ねこ。at：いる ところ（npc.js の ANCHORS）、me：けんかの とき じぶんが たつ ところ（せまくても おちない）
+export const SKY = {
+  yuge: { move: 'yukemuri', at: 'sentoUe', city: false, me: [25.5, 7.6, -9.15], hint: 'せんとうの おおやね' },
+  kozue: { move: 'konoha', at: 'kusuUe', city: false, me: [-22.65, 10.5, -82], hint: 'うらやまの おおきな くすのき' },
+  ten: { move: 'tengu', at: 'jinjaUe', city: false, me: [-35.55, 5.3, -38.75], hint: 'じんじゃの おおやね' },
+  tsubasa: { move: 'soraotoshi', at: 'biruUe', city: false, me: [40, 8.5, 5.85], hint: 'ビルの おくじょう' },
+  akari: { move: 'flash', at: 'todaiUe', city: false, me: [6.4, 10.9, 99.1], hint: 'とうだいの てっぺん' },
+  stella: { move: 'hoshikuzu', at: 'towerUe', city: true, me: [483.45, 36, -213], hint: 'ひかりタワーの てんぼうだい' },
+};
+export const SKY_IDS = Object.keys(SKY);
+// おぼえた ひっさつわざ（しるしは st.flags.sp_ねこ）
+export const spMoves = (st) => SKY_IDS.filter((id) => st.flags['sp_' + id]).map((id) => SKY[id].move);
+
+const SHAPE = { leaf: new THREE.PlaneGeometry(0.09, 0.045), star: new THREE.OctahedronGeometry(0.035), puff: new THREE.SphereGeometry(0.06, 8, 6) };
+
 export class Battle {
   constructor(g) { this.g = g; this.active = false; }
+
+  // ひっさつわざの はっぱ・ほし・ゆげ。p の まわりから うずを まいて とびちる
+  burst(p, mv) {
+    const [kind, color] = mv.fx, mat = new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false }), gr = new THREE.Group(), ps = [];
+    for (let i = 0; i < 26; i++) { gr.add(new THREE.Mesh(SHAPE[kind], mat)); ps.push([rand(0, 6.28), rand(0.5, 1.15), rand(0.15, 0.95), rand(-4, 4), rand(0.7, 1.5)]); }
+    gr.position.copy(p); this.g.scene.add(gr);
+    const put = (t) => {
+      gr.children.forEach((m, i) => {
+        const [a, r, h, w, s] = ps[i], q = a + t * 4.5, d = 0.12 + r * t;
+        m.position.set(Math.sin(q) * d, 0.1 + h * t * (1.4 - 0.5 * t), Math.cos(q) * d); m.rotation.set(w * t * 2, w * t * 3, w * t); m.scale.setScalar(s * (kind === 'puff' ? 0.6 + 1.6 * t : 1));
+      });
+      mat.opacity = kind === 'puff' ? 0.75 * (1 - t) : Math.min(1, 2.4 * (1 - t));
+    };
+    put(0); return this.g.tween(1.0, put).then(() => { this.g.scene.remove(gr); mat.dispose(); });
+  }
 
   // foe: NpcCat。o: { lv, canRun, cheer: [なまえ], intro }。けっか 'win' | 'lose' | 'run'
   async run(foe, o = {}) {
@@ -35,6 +72,7 @@ export class Battle {
     au.hiss();
     await ui.slash();
     // ---- ならべる ----
+    if (o.stage) pl.m.place(o.stage[0], o.stage[1], o.stage[2], pl.m.yaw); // せまい ところは、たつ ばしょが きまっている
     const P = pl.pos.clone();
     let ang = Math.atan2(foe.pos.x - P.x, foe.pos.z - P.z); if (!isFinite(ang)) ang = pl.m.yaw;
     let best = null;
@@ -47,6 +85,7 @@ export class Battle {
       if (!best || sc > best.sc) best = { sc, dx, dz, gy, gap };
       if (sc >= 4.9) break;
     }
+    if (o.stage) { const a = foe.anchor, ex = a.x - P.x, ez = a.z - P.z, n = Math.hypot(ex, ez); best = { dx: ex / n, dz: ez / n, gy: a.y, gap: n }; }
     const { dx, dz } = best, gap = best.gap;
     const F = new THREE.Vector3(P.x + dx * gap, Math.abs(best.gy - P.y) < 0.4 ? best.gy : P.y, P.z + dz * gap);
     foe.m.place(F.x, F.y, F.z, Math.atan2(-dx, -dz)); foe.forcePose = 'stand'; foe.tail = 'swish'; foe.lookAt = null;
@@ -81,9 +120,11 @@ export class Battle {
     g.rig.cine = { pos: eye, look, fov: cd < cam.len * 0.7 ? 62 : 46, snap: true };
 
     const lvF = o.lv || foe.def.lv;
-    const me = { who: pl, name: st.name, ...statsFor(st.lv), sta: 6, maxSta: 10, atkS: 0, defS: 0, moves: movesFor(st.lv), voice: 1, isMe: true };
+    const me = { who: pl, name: st.name, ...statsFor(st.lv), sta: 6, maxSta: 10, atkS: 0, defS: 0, moves: movesFor(st.lv), voice: 1, isMe: true, used: {} };
+    me.moves.splice(1, 0, ...spMoves(st)); // ねこパンチの つぎに ひっさつわざ
     me.hp = clamp(Math.round(st.hp), 1, me.maxHp);
-    const en = { who: foe, name: foe.name, ...statsFor(lvF, foe.def), sta: 6, maxSta: 10, atkS: 0, defS: 0, moves: movesFor(lvF), voice: foe.def.voice || 1 };
+    const en = { who: foe, name: foe.name, ...statsFor(lvF, foe.def), sta: 6, maxSta: 10, atkS: 0, defS: 0, moves: movesFor(lvF), voice: foe.def.voice || 1, used: {} };
+    if (SKY[foe.id]) en.moves.push(SKY[foe.id].move);
     en.hp = en.maxHp;
     const tags = (f) => { const t = []; if (f.atkS) t.push('こうげき ' + (f.atkS > 0 ? '↑' : '↓').repeat(Math.abs(f.atkS))); if (f.defS) t.push('ぼうぎょ ' + (f.defS > 0 ? '↑' : '↓').repeat(Math.abs(f.defS))); if (f.dodging) t.push('かわす かまえ'); return t; };
     const show = () => { ui.bstat('me', { ...me, tags: tags(me) }); ui.bstat('foe', { ...en, tags: tags(en) }); };
@@ -99,7 +140,8 @@ export class Battle {
 
     const perform = async (a, b, id, acted) => {
       const mv = MOVES[id]; a.sta -= mv.cost; show();
-      await ui.bsay(`${a.name}の ${mv.name}！`, 0.25);
+      if (mv.sp) { a.used[id] = 1; ui.cutin(mv.name); au.chime('up'); this.burst(a.who.m.pos, mv); g.rig.shake = 0.05; await ui.bsay(`${a.name}の ひっさつわざ！\n${mv.name}！！`, 0.5); }
+      else await ui.bsay(`${a.name}の ${mv.name}！`, 0.25);
       if (mv.eff === 'atkDown') {
         a.who.cat.play('hiss', 0.7); au.hiss(); await g.wait(0.55);
         if (b.atkS > -3) { b.atkS--; b.who.cat.play('hit', 0.4); show(); await ui.bsay(`${b.name}の こうげきが さがった！`); } else await ui.bsay('これいじょう さがらない！');
@@ -114,6 +156,12 @@ export class Battle {
         if (a.defS < 3) { a.defS++; show(); await ui.bsay(`${a.name}の ぼうぎょが あがった！`); } else await ui.bsay('これいじょう あがらない！');
       } else if (mv.eff === 'dodge') {
         a.dodging = true; a.who.forcePose = 'crouch'; show(); await g.wait(0.35); await ui.bsay(`${a.name}は みを ひくく かまえた！`);
+      } else if (mv.eff === 'counter') {
+        a.dodging = true; a.counter = mv; a.who.forcePose = 'crouch'; show(); await g.wait(0.35); await ui.bsay(`${a.name}は はっぱに まぎれて まちかまえた！`);
+      } else if (mv.eff === 'steam') {
+        a.who.forcePose = 'sit'; await g.wait(0.5);
+        const heal = Math.round(a.maxHp * 0.35); a.hp = Math.min(a.maxHp, a.hp + heal); pop(a, '+' + heal, 'heal'); show(); a.who.forcePose = 'stand'; await ui.bsay('ゆげに つつまれて、きあいが かいふくした！');
+        if (b.atkS > -3) { b.atkS--; show(); await ui.bsay(`${b.name}の こうげきが さがった！`); }
       } else if (mv.eff === 'rest') {
         a.who.forcePose = 'sit'; await g.wait(0.6);
         const heal = Math.round(a.maxHp * 0.12); a.hp = Math.min(a.maxHp, a.hp + heal); a.sta = Math.min(a.maxSta, a.sta + 5);
@@ -122,11 +170,12 @@ export class Battle {
         const d = dirTo(a, b), reach = gap - 0.36 * ((a.who.cat.size || 1) + (b.who.cat.size || 1)) * 0.5;
         if (mv.windup) { a.who.cat.play('wiggle', 0.45); a.who.forcePose = 'crouch'; await g.wait(0.45); a.who.forcePose = 'stand'; }
         const hits = mv.hits ? mv.hits[0] + Math.floor(Math.random() * (mv.hits[1] - mv.hits[0] + 1)) : 1;
-        await slide(a, d, reach, mv.windup ? 0.2 : 0.13, mv.windup ? 0.32 : 0.05);
+        await slide(a, d, reach, mv.high ? 0.5 : mv.windup ? 0.2 : 0.13, mv.high ? 1.1 : mv.windup ? 0.32 : 0.05);
+        if (mv.sp && mv.pow > 90) this.burst(b.who.m.pos, mv);
         let total = 0, landed = 0, crit = false, dodged = false;
         for (let h = 0; h < hits && b.hp > 0; h++) {
           a.who.cat.play(mv.anim === 'kick' ? 'kick' : 'swipe', 0.32); au.swipe(); if (h === 0 && Math.random() < 0.3) au.hiss(true); await g.wait(0.12);
-          if (b.dodging) { b.dodging = false; dodged = true; b.who.forcePose = 'stand'; au.miss(); const sdv = new THREE.Vector3(d.z, 0, -d.x); await slide(b, sdv, 0.3, 0.12, 0.1); pop(b, 'ひらり', 'miss'); await slide(b, sdv, -0.3, 0.16); break; }
+          if (b.dodging && !mv.pierce) { b.dodging = false; dodged = true; b.who.forcePose = 'stand'; au.miss(); const sdv = new THREE.Vector3(d.z, 0, -d.x); await slide(b, sdv, 0.3, 0.12, 0.1); pop(b, 'ひらり', 'miss'); await slide(b, sdv, -0.3, 0.16); break; }
           if (Math.random() > mv.acc) { au.miss(); pop(b, 'ミス', 'miss'); await g.wait(0.2); break; }
           const cr = Math.random() < (mv.crit || 0.06);
           const dmg = Math.max(1, Math.round((mv.pow / 40) * ((a.atk * stage(a.atkS)) / (b.def * stage(b.defS))) * 6.5 * rand(0.85, 1) * (cr ? 1.5 : 1)));
@@ -136,11 +185,20 @@ export class Battle {
         }
         await slide(a, d, -reach, 0.18);
         a.who.yOff = 0;
-        if (dodged) await ui.bsay(`${b.name}は ひらりと かわした！`);
+        if (dodged) {
+          await ui.bsay(`${b.name}は ひらりと かわした！`);
+          if (b.counter) { // このは がえし：かわした いきおいで やりかえす
+            const cm = b.counter, bk = dirTo(b, a), dmg = Math.max(1, Math.round((cm.pow / 40) * ((b.atk * stage(b.atkS)) / (a.def * stage(a.defS))) * 6.5 * rand(0.85, 1))); b.counter = null;
+            await slide(b, bk, reach, 0.15, 0.12); b.who.cat.play('swipe', 0.32); au.swipe(); this.burst(a.who.m.pos, cm); await g.wait(0.12);
+            a.hp = Math.max(0, a.hp - dmg); a.who.cat.play('hit', 0.38); au.hit(true); g.rig.shake = 0.07; pop(a, '' + dmg, ''); show(); await g.wait(0.3); await slide(b, bk, -reach, 0.18); b.who.yOff = 0;
+            await ui.bsay('このはの かぜが、はねかえった！');
+          }
+        }
         else if (!landed) await ui.bsay('こうげきは はずれた！');
         else {
           if (hits > 1) await ui.bsay(`${landed}かい あたった！`, 0.5);
           if (crit) await ui.bsay('きゅうしょに あたった！', 0.5);
+          if (mv.then === 'defDown' && b.hp > 0 && b.defS > -3) { b.defS--; show(); await ui.bsay(`${b.name}の ぼうぎょが さがった！`); }
           if (mv.flinch && b.hp > 0 && !acted && Math.random() < mv.flinch) b.flinch = true;
         }
       }
@@ -150,9 +208,11 @@ export class Battle {
     const aiPick = () => {
       const f = en, cands = [];
       for (const id of f.moves) {
-        const mv = MOVES[id]; if (mv.cost > f.sta) continue;
+        const mv = MOVES[id]; if (mv.cost > f.sta || f.used[id]) continue;
         let w = 0;
-        if (mv.pow) w = mv.pow * mv.acc * (mv.hits ? 3 : 1) * (mv.cost ? 1.25 : 1);
+        if (mv.eff === 'counter') w = 90;
+        else if (mv.eff === 'steam') w = f.hp < f.maxHp * 0.6 ? 160 : 0;
+        else if (mv.pow) w = mv.pow * mv.acc * (mv.hits ? 3 : 1) * (mv.cost ? 1.25 : 1);
         else if (mv.eff === 'atkDown') w = me.atkS > -2 ? 26 : 0;
         else if (mv.eff === 'defDown') w = me.defS > -2 ? 24 : 0;
         else if (mv.eff === 'atkUp') w = f.atkS < 2 ? 24 : 0;
@@ -169,14 +229,14 @@ export class Battle {
     let result = null, turn = 0, runTry = 0;
     while (!result) {
       if (turn++ > 0) { me.sta = Math.min(me.maxSta, me.sta + 2); en.sta = Math.min(en.maxSta, en.sta + 2); }
-      me.dodging = en.dodging = false; me.flinch = en.flinch = false; pl.forcePose = 'stand'; foe.forcePose = 'stand'; show();
+      me.dodging = en.dodging = false; me.counter = en.counter = null; me.flinch = en.flinch = false; pl.forcePose = 'stand'; foe.forcePose = 'stand'; show();
       if (o.cheer && o.cheer.length && turn > 1 && Math.random() < 0.34) {
         const who = o.cheer[Math.floor(Math.random() * o.cheer.length)]; au.meow(1.2, 0.7, 0.1);
         const heal = Math.round(me.maxHp * 0.1); me.hp = Math.min(me.maxHp, me.hp + heal); me.sta = Math.min(me.maxSta, me.sta + 1); pop(me, '+' + heal, 'heal'); show();
         await ui.bsay(`${who}の おうえんが きこえる！ きあいが わいてきた！`);
       }
       ui.bm = null;
-      const opts = me.moves.map((id) => ({ label: MOVES[id].name, cost: MOVES[id].cost || '', info: MOVES[id].info, value: id, disabled: MOVES[id].cost > me.sta }));
+      const opts = me.moves.map((id) => ({ label: MOVES[id].name, cost: MOVES[id].cost || '', info: MOVES[id].info + (!MOVES[id].sp ? '' : me.used[id] ? '。もう つかった' : '。1かいの けんかで 1どだけ'), value: id, sp: MOVES[id].sp, disabled: MOVES[id].cost > me.sta || !!me.used[id] }));
       opts.push({ label: 'にげる', cost: '', info: 'けんかを やめて はなれる', value: 'run' });
       const cmd = await ui.bcmd(opts, `${me.name}は どうする？`);
       if (cmd === 'run') {
@@ -214,6 +274,7 @@ export class Battle {
     ui.battleShow(false); g.rig.cine = null; g.rig.snap(pl);
     pl.forcePose = null; pl.tail = undefined; pl.lock = false; pl.yOff = 0;
     foe.forcePose = null; foe.tail = undefined; foe.hold = false; foe.yOff = 0; foe.mode = 'idle'; foe.pose = result === 'win' ? 'sit' : 'stand'; foe.t = 6;
+    if (o.stage) foe.setAnchor(foe.anchorKey, true);
     this.active = false; g.mode = 'play';
     await ui.fade(false);
     return result;

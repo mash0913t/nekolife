@@ -23,6 +23,7 @@ class Picker {
     this.opts = opts; this.cols = cols; this.btns = []; this.onSel = onSel;
     opts.forEach((o, i) => {
       const b = mk('button', 'opt');
+      if (o.sp) b.classList.add('sp');
       if (o.cost != null) b.appendChild(mk('span', 'cost', o.cost));
       b.appendChild(document.createTextNode(o.label));
       if (o.sub) b.appendChild(mk('small', '', o.sub));
@@ -138,6 +139,9 @@ export class UI {
   }
   pop(x, y, text, cls = '') { const p = mk('div', 'pop ' + cls, text); p.style.left = x + 'px'; p.style.top = y + 'px'; $('pops').appendChild(p); this.after(0.95, () => p.remove()); }
 
+  // ひっさつわざの なまえを おおきく だす
+  cutin(text) { const c = mk('div', 'cutin'); c.appendChild(mk('b', '', text)); $('pops').appendChild(c); this.after(1.25, () => c.remove()); }
+
   // ---- けんか ----
   battleShow(on, swap) { $('battle').hidden = !on; if (on) $('battle').classList.toggle('swap', !!swap); $('hud').hidden = on || !this.hudOn; if (!on) { $('b-cmd').textContent = ''; $('b-msg').textContent = ''; } }
   bstat(side, s) {
@@ -228,7 +232,7 @@ export class UI {
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
     const tap = this.tap; this.tap = false;
     const ok = btn.ok || tap;
-    const tc = $('touch'); if (!tc.hidden) tc.style.visibility = this.modal || !this.hudOn ? 'hidden' : '';
+    const tc = $('touch'); if (!tc.hidden) tc.style.visibility = this.modal || !this.hudOn || !$('battle').hidden ? 'hidden' : '';
     $('help').style.visibility = this.modal || this.helpOff ? 'hidden' : '';
     if (this.titleP) {
       const t = this.titleP;

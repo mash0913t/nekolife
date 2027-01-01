@@ -117,7 +117,10 @@ kbd { font: inherit; font-size: 0.85em; min-width: 1.9em; padding: 0.15em 0.5em;
 #b-panel { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); width: min(96%, 54em); display: grid; grid-template-columns: 1fr 1.3fr; gap: 0.7em; align-items: end; pointer-events: auto; }
 #b-msg { background: var(--washi); color: var(--sumi); border-radius: 18px; border: 4px solid var(--ai); padding: 1em 1.2em; font-size: 1.12em; line-height: 1.8; min-height: 6.6em; white-space: pre-wrap; box-shadow: 0 10px 30px rgba(10, 50, 120, 0.35); }
 #b-cmd { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4em; }
-#b-cmd.many { grid-template-columns: 1fr 1fr 1fr; max-height: 46vh; overflow-y: auto; }
+#b-cmd.many { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: 46vh; overflow-y: auto; }
+#b-panel:has(.many .opt) { grid-template-columns: 1fr 2.1fr; }
+#b-cmd.many .opt { font-size: 0.9em; padding: 0.55em 0.5em 0.55em 1.5em; white-space: normal; text-align: left; line-height: 1.3; }
+#b-cmd.many .opt.sel::before { left: 0.5em; }
 #b-cmd .opt { padding: 0.55em 0.6em 0.55em 1.7em; display: flex; justify-content: space-between; align-items: center; gap: 0.3em; white-space: nowrap; }
 #b-cmd .opt .cost { order: 2; flex: none; min-width: 1.5em; height: 1.5em; line-height: 1.5em; text-align: center; border-radius: 1em; font-size: 0.78em; background: var(--take); color: #fff; font-variant-numeric: tabular-nums; }
 #b-cmd .opt .cost:empty { visibility: hidden; }
@@ -125,6 +128,12 @@ kbd { font: inherit; font-size: 0.85em; min-width: 1.9em; padding: 0.15em 0.5em;
 .pop { position: absolute; font-family: var(--f-title); font-size: 2em; color: var(--me); text-shadow: 0 2px 0 var(--sumi), 0 0 4px var(--sumi), 0 0 12px rgba(20, 50, 120, 0.6); animation: pop 0.9s forwards; white-space: nowrap; transform: translate(-50%, -50%); }
 .pop.heal { color: var(--take); } .pop.love { color: var(--sakura); } .pop.miss { color: var(--washi); font-size: 1.3em; }
 @keyframes pop { 0% { opacity: 0; margin-top: 10px; } 15% { opacity: 1; margin-top: 0; } 100% { opacity: 0; margin-top: -46px; } }
+#b-cmd .opt.sp { background: linear-gradient(100deg, #ffe27a, #ffc22e); border-color: #ff9a1e; color: var(--sumi); }
+#b-cmd.many .opt.sp { letter-spacing: -0.03em; }
+#b-cmd .opt.sp:disabled { background: #e6e2d6; border-color: var(--line); }
+.cutin { position: absolute; left: -5%; right: -5%; top: 30%; padding: 0.5em 0; text-align: center; background: linear-gradient(90deg, rgba(32, 50, 94, 0), rgba(32, 50, 94, 0.92) 22%, rgba(32, 50, 94, 0.92) 78%, rgba(32, 50, 94, 0)); transform: rotate(-3deg); animation: cutin 1.25s ease-out forwards; }
+.cutin b { font-family: var(--f-title); font-weight: 400; font-size: clamp(1.7em, 7vw, 3.2em); color: var(--me); text-shadow: 0 3px 0 #b04a00, 0 0 18px rgba(255, 190, 40, 0.7); white-space: nowrap; }
+@keyframes cutin { 0% { opacity: 0; transform: rotate(-3deg) translateX(-40%); } 18% { opacity: 1; transform: rotate(-3deg) translateX(0); } 78% { opacity: 1; transform: rotate(-3deg) translateX(1.5%); } 100% { opacity: 0; transform: rotate(-3deg) translateX(40%); } }
 #slash { position: absolute; inset: 0; background: var(--sumi); opacity: 0; }
 #slash.go { animation: slash 0.95s ease-in forwards; }
 @keyframes slash { 0% { opacity: 0; clip-path: polygon(0 0, 0 0, 0 0); } 10% { opacity: 1; clip-path: polygon(18% 0, 24% 0, 10% 100%, 4% 100%); } 30% { clip-path: polygon(18% 0, 24% 0, 10% 100%, 4% 100%, 4% 100%, 46% 100%, 60% 0, 54% 0, 40% 100%, 4% 100%); } 50% { clip-path: polygon(18% 0, 24% 0, 10% 100%, 40% 100%, 54% 0, 60% 0, 46% 100%, 76% 100%, 90% 0, 96% 0, 82% 100%, 4% 100%); } 75%, 100% { opacity: 1; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } }
@@ -211,7 +220,18 @@ body.touch #mapbtn { right: calc(16px + 7.4em); }
 #prompt.tap { pointer-events: auto; padding: 0.6em 1.1em; }
 #p-key[hidden] { display: none; }
 @media (max-width: 760px) { #place { top: 25%; font-size: 1.35em; } }
-@media (max-width: 760px) { #daybar { width: 6.5em; } #status { min-width: 10.5em; } #goalchip { display: none; } #b-panel { grid-template-columns: 1fr; } #b-msg { min-height: 4.6em; } #b-cmd.many { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { #daybar { width: 6.5em; } #status { min-width: 10.5em; } #goalchip { display: none; } #b-panel, #b-panel:has(.many .opt) { grid-template-columns: 1fr; } #b-msg { min-height: 4.6em; } #b-cmd.many { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* けんか：スマホでは ねこと きあいが かくれないように、せつめいと わざを ちいさく する */
+@media (max-width: 600px) and (orientation: portrait) {
+  #b-msg { min-height: 0; padding: 0.5em 0.9em; font-size: 1em; line-height: 1.5; border-width: 3px; }
+  #b-cmd.many { max-height: 33vh; } #b-cmd.many .opt { padding-top: 0.4em; padding-bottom: 0.4em; }
+}
+@media (max-height: 480px) {
+  #b-panel, #b-panel:has(.many .opt) { grid-template-columns: 1fr 2.2fr; width: 97%; gap: 0.5em; }
+  #b-msg { min-height: 0; padding: 0.5em 0.8em; font-size: 0.92em; line-height: 1.45; border-width: 3px; }
+  #b-cmd.many { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: 46vh; } #b-cmd.many .opt { padding-top: 0.35em; padding-bottom: 0.35em; font-size: 0.84em; }
+  .fighter { top: 8px; padding: 0.35em 0.7em; width: min(36%, 17em); }
+}
 @media (max-width: 760px) { #choices.center { right: 50%; transform: translateX(50%); bottom: 6%; } }
 /* iPhone（たて・よこ）：けしきが みえるように、ふだを ちいさく する */
 @media (max-width: 600px) and (orientation: portrait), (max-height: 480px) and (pointer: coarse) {
@@ -244,7 +264,7 @@ body.touch #mapbtn { right: calc(16px + 7.4em); }
   #stick { left: 16px; bottom: 14px; width: 96px; height: 96px; border-width: 2px; background: rgba(255, 255, 255, 0.2); }
   #stick i { width: 40px; height: 40px; margin: -20px; background: rgba(255, 255, 255, 0.75); }
 }
-@media (prefers-reduced-motion: reduce) { .toast, .pop, #dialog .next { animation: none; } #slash.go { animation-duration: 0.01s; } }
+@media (prefers-reduced-motion: reduce) { .toast, .pop, .cutin, #dialog .next { animation: none; } #slash.go { animation-duration: 0.01s; } }
 </style>
 </head>
 <body>

@@ -71,7 +71,7 @@ export const TripStory = {
       ['ひかりタワーの てんぼうだいで けしきを ながめる', !!f.cityView], ['すしやの たいしょうに ごちそうに なる', !!f.sushi], ['ねこカフェ ふわりで ひとやすみ する', !!f.cafeDone],
       [`ひかりまちの ねこ 3びきに あう（${this.nCity()}/3）`, this.nCity() >= 3], ['ねこのまちへ かえる', !!e.trip],
     ];
-    o.city = this.goals5(); o.home = this.goals6(); o.weather = this.goals7(); o.island = f.islandTold || f.islandIn || st.aff.hama >= 3 ? this.goals8() : []; o.outskirts = this.goals9(); o.westhill = this.goals10(); o.cityeast = this.goals11();
+    o.city = this.goals5(); o.home = this.goals6(); o.weather = this.goals7(); o.island = f.islandTold || f.islandIn || st.aff.hama >= 3 ? this.goals8() : []; o.outskirts = this.goals9(); o.westhill = this.goals10(); o.cityeast = this.goals11(); o.sky = this.goals12();
     o.lost = !f.portSeen && !f.kohakuMet ? [] : !f.kohakuMet ? [['えきの まえで ないている、しらない ねこに あう', false]] : [
       ['コハクと であう', true], ['コハクを つれて、でんしゃで ひかりまちへ いく', !!f.kohakuCity || !!f.kohakuHome], ['えきまえの けいじばんで てがかりを さがす', !!f.poster || !!f.kohakuHome],
       ['まちの ひとに きいて、おうちを さがす' + (f.poster && !f.houseHint && !f.kohakuHome ? '（すしや・ねこカフェ）' : ''), !!f.houseHint || !!f.kohakuHome], [f.houseHint ? 'こうえんの はんたいがわ、いけがきの ある あかい やねの いえへ' : 'かいぬしの ところへ おくりとどける', !!f.kohakuHome],
@@ -95,7 +95,7 @@ export const TripStory = {
     want.jazz = night ? 'jazzNight' : 'jazzDay'; want.coco = c >= 21 || c < 7 ? 'cocoBed' : 'cocoCafe'; want.ginji = night ? 'ginjiNight' : 'ginjiShop';
     want.kohaku = f.kohakuHome ? 'kohakuHome' : f.portSeen ? 'kohakuEki' : '';
     if (f.heir && f.heirPick && night && !st.walk) want['kid' + (f.heirPick - 1)] = 'heirPipe';
-    this.want5(want, night); this.want7(want, night); this.want8(want, night); this.want9(want, night); this.want10(want, night); this.want11(want, night);
+    this.want5(want, night); this.want7(want, night); this.want8(want, night); this.want9(want, night); this.want10(want, night); this.want11(want, night); this.want12(want);
   },
   people4(ph, c) {
     const P = this.g.town.points;
@@ -221,6 +221,7 @@ export const TripStory = {
   talk4(c) {
     const f = this.st.flags, id = c.id;
     if (id === 'kohaku' && !f.kohakuHome) return this.kohakuTalk(c);
+    if (c.def.sky) return this.talk12(c);
     if (c.def.city && !f['met_' + id]) return this.evMeetCity(c);
     if (id === 'jazz' && this.night && !this.st.daily.jazz) return this.evJazz(c);
     return this.talk5(c) || this.talk7(c) || this.talk8(c) || this.talk9(c) || this.talk10(c) || this.talk11(c);

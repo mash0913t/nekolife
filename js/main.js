@@ -10,7 +10,7 @@ import { UI, bindTouch } from './ui.js';
 import { Sound } from './audio.js';
 import { PICK } from './catvoice.js';
 import { Npcs, CAST } from './npc.js';
-import { Battle, MOVES, movesFor, statsFor, xpNeed, MAX_LV } from './battle.js';
+import { Battle, MOVES, SKY, SKY_IDS, spMoves, movesFor, statsFor, xpNeed, MAX_LV } from './battle.js';
 import { Story, ITEMS, COLLAR, CAT_LIST, CITY_CATS, PEOPLE_LIST } from './story.js';
 import { ENDINGS } from './story3.js';
 import { Live } from './live.js';
@@ -190,7 +190,7 @@ class Game {
         for (const [t, done] of g.main) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t));
         b.appendChild(el('h2', '', 'みなと')).style.marginTop = '0.8em';
         for (const [t, done] of g.port) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t));
-        for (const [k, nm] of [['boss', 'ボスねこへの みち'], ['family', 'かぞく'], ['home', 'まちの いえと おみせ'], ['weather', 'あさと あめの ひ'], ['island', 'ねこじま'], ['outskirts', 'うらやまと ねこがわ'], ['westhill', 'にしの おか'], ['heir', 'つぎの ボス'], ['trip', 'ひかりまちへの たび'], ['lost', 'まいごの コハク'], ['city', 'ひかりまちの くらし'], ['cityeast', 'ひがし ひかり（ひかりまちの ひがしがわ）'], ['friends', 'みんな ともだち']]) if (g[k].length) { b.appendChild(el('h2', '', nm)).style.marginTop = '0.8em'; for (const [t, done] of g[k]) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t)); }
+        for (const [k, nm] of [['boss', 'ボスねこへの みち'], ['family', 'かぞく'], ['home', 'まちの いえと おみせ'], ['weather', 'あさと あめの ひ'], ['island', 'ねこじま'], ['sky', 'たかい ところの ねこと ひっさつわざ'], ['outskirts', 'うらやまと ねこがわ'], ['westhill', 'にしの おか'], ['heir', 'つぎの ボス'], ['trip', 'ひかりまちへの たび'], ['lost', 'まいごの コハク'], ['city', 'ひかりまちの くらし'], ['cityeast', 'ひがし ひかり（ひかりまちの ひがしがわ）'], ['friends', 'みんな ともだち']]) if (g[k].length) { b.appendChild(el('h2', '', nm)).style.marginTop = '0.8em'; for (const [t, done] of g[k]) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t)); }
         b.appendChild(el('h2', '', 'そのほか')).style.marginTop = '0.8em';
         for (const [t, done] of g.opt) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t));
         // いま やることが みえる ところまで すすめる
@@ -207,6 +207,10 @@ class Game {
           tb.appendChild(tr);
         }
         b.appendChild(tb);
+        b.appendChild(el('h2', '', 'たかい ところの ねこ')).style.marginTop = '0.8em';
+        const sk = el('table');
+        for (const id of SKY_IDS) { const tr = el('tr'), ok = st.flags['sp_' + id]; tr.appendChild(el('td', '', `${ok ? '★' : '☆'} ${st.flags['met_' + id] ? CAST[id].name : '？？？'}`)); tr.appendChild(el('td', '', `レベル ${CAST[id].lv}`)); tr.appendChild(el('td', '', ok ? `「${MOVES[SKY[id].move].name}」を おしえて くれた` : SKY[id].hint)); sk.appendChild(tr); }
+        b.appendChild(sk);
         if (st.flags.bossRoute) { b.appendChild(el('h2', '', 'まちの してんのう')).style.marginTop = '0.8em'; const kt = el('table'); for (const q of this.town.points.posts) { const k = CAST[q.foe], tr = el('tr'), w = st.kings[q.foe]; tr.appendChild(el('td', '', `${w ? '★' : '☆'} ${k.title}`)); tr.appendChild(el('td', '', `レベル ${k.lv}`)); tr.appendChild(el('td', '', w ? 'かった！' : `よるの ${q.name}`)); kt.appendChild(tr); } b.appendChild(kt); }
         if (st.kids.length) { b.appendChild(el('h2', '', 'こどもたち')).style.marginTop = '0.8em'; const kt = el('table'); for (const k of st.kids) { const tr = el('tr'); tr.appendChild(el('td', '', k.name)); tr.appendChild(el('td', '', `${COATS[k.coat].name}・${SEXES[k.sex].name}`)); tr.appendChild(el('td', '', st.flags.kidsGrown ? 'いちにんまえ' : `うまれて ${st.day - k.born}にち　かり ${'★'.repeat(k.skill)}${'☆'.repeat(3 - k.skill)}`)); kt.appendChild(tr); } b.appendChild(kt); }
         b.appendChild(el('h2', '', 'にんげん')).style.marginTop = '0.8em';
@@ -241,7 +245,11 @@ class Game {
         const t2 = el('table');
         for (const id of movesFor(st.lv)) { const m = MOVES[id], tr = el('tr'); tr.appendChild(el('td', '', m.name)); tr.appendChild(el('td', '', m.cost ? 'スタミナ ' + m.cost : 'スタミナ 0')); tr.appendChild(el('td', '', m.info)); t2.appendChild(tr); }
         b.appendChild(t2);
-        const nx = Object.values(MOVES).filter((m) => m.lv > st.lv).sort((a, c) => a.lv - c.lv)[0];
+        b.appendChild(el('h2', '', `ひっさつわざ　${spMoves(st).length} / ${SKY_IDS.length}`)).style.marginTop = '0.8em';
+        const t3 = el('table');
+        for (const id of SKY_IDS) { const m = MOVES[SKY[id].move], ok = st.flags['sp_' + id], tr = el('tr'); tr.appendChild(el('td', '', ok ? m.name : '？？？')); tr.appendChild(el('td', '', ok ? 'スタミナ ' + m.cost : '')); tr.appendChild(el('td', '', ok ? m.info : `${SKY[id].hint}の ねこに かつ`)); t3.appendChild(tr); }
+        b.appendChild(t3);
+        const nx = Object.values(MOVES).filter((m) => m.lv > st.lv && !m.sp).sort((a, c) => a.lv - c.lv)[0];
         b.appendChild(el('p', '', (nx ? `つぎの わざは レベル ${nx.lv}で おぼえる。` : 'わざは ぜんぶ おぼえた！') + 'けんかに かったり、あたらしい ばしょや できごとに であうと、けいけんが たまって レベルが あがる。')).style.opacity = '0.75';
       } },
       { name: 'ばしょ', render: (b) => {

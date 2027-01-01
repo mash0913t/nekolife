@@ -1,6 +1,6 @@
 // ものがたりと できごと、ねこや にんげんとの やりとり
 import { CAST, ANCHORS } from './npc.js';
-import { statsFor } from './battle.js';
+import { statsFor, SKY } from './battle.js';
 import { clamp, pick } from './util.js';
 import { PortStory, LINES2, TALK2 } from './story2.js';
 import { RouteStory, PEOPLE3, KINGS } from './story3.js';
@@ -12,6 +12,7 @@ import { IslandLife, LINES8, TALK8, PEOPLE8 } from './story8.js';
 import { Outskirts, LINES9, TALK9, PEOPLE9 } from './story9.js';
 import { WestHill, LINES10, TALK10, PEOPLE10 } from './story10.js';
 import { CityEast, LINES11, TALK11, PEOPLE11 } from './story11.js';
+import { SkyCats, LINES12, TALK12 } from './story12.js';
 export { CITY_CATS };
 
 export const ITEMS = { fish: 'さかな', teaser: 'ねこじゃらし', matatabi: 'またたび', kai: 'さくらがい' };
@@ -21,7 +22,7 @@ export const COLLAR = { tome: '#c8323c', sora: '#e0b020' };
 const FRIENDS = ['mugi', 'saba', 'yuki', 'luna', 'hachi', 'mikeba', 'chibi'];
 
 const LINES = {
-  ...LINES2, ...LINES4, ...LINES5, ...LINES7, ...LINES8, ...LINES9, ...LINES10, ...LINES11,
+  ...LINES2, ...LINES4, ...LINES5, ...LINES7, ...LINES8, ...LINES9, ...LINES10, ...LINES11, ...LINES12,
   mugi: { win: 'うわー、まけた！ やっぱり つよいなあ。', lose: 'へへ、きょうは ぼくの かち！', love: 'えへへ…… ぼくも、ずっと いっしょが いいな！', gift: 'わあ、ありがとう！' },
   saba: { win: 'ちっ…… また うでを あげたな。', lose: 'まだまだ だな。でなおして きな。', love: '……ふん。おまえとなら、わるく ねえ。', gift: 'べ、べつに うれしく なんか…… もらっとく。' },
   yuki: { win: 'まけたわ。あなた、とても つよいのね。', lose: 'ごめんなさい。けがは ない？', love: 'うれしい……。わたしも、あなたの そばに いたいの。', gift: 'まあ、すてき。ありがとう。' },
@@ -33,12 +34,13 @@ const LINES = {
 };
 // はなしかけた ときの ことば。さいしょの ひとつが だいじな はなし
 const TALK = {
-  ...TALK2, ...TALK4, ...TALK5, ...TALK7, ...TALK8, ...TALK9, ...TALK10, ...TALK11,
+  ...TALK2, ...TALK4, ...TALK5, ...TALK7, ...TALK8, ...TALK9, ...TALK10, ...TALK11, ...TALK12,
   mugi: (f) => [
     f.bossWon ? 'あきちが ぶじで ほんとに よかった。\nきみは この まちの ヒーローだよ！' : f.assembly ? 'ゴンゾウは つよいよ…… でも きみなら きっと かてる。\nみんなと なかよく しておくと、おうえんして くれるよ。' : 'よるに なったら あきちに おいでよ。\nねこの しゅうかいが あるんだ。',
     'さかなやの ゲンさんは、にゃーって ねだると\nいちにちに いっかい さかなを くれるよ。',
     'じんじゃの ごしんぼくは、えだを つたって\nてっぺんまで のぼれるんだって。',
     'しのびあしで あるくと、にんげんに きづかれにくいよ。',
+    'やねや きの てっぺんに だけ いる ねこが いるんだって。\nけんかに かつと、ひっさつわざを おしえて くれるらしいよ。',
   ],
   saba: (f) => [
     f.bossWon ? 'ゴンゾウを たおすとはな。……みなおしたぜ。' : f.assembly ? 'ゴンゾウの やろう…… おれが もっと つよければな。\nたのむぜ、しんいり。' : f.sabaWon ? 'この うらろじは すきに とおりな。\nおまえは もう なかまだ。' : 'ここは おれの なわばりだ。とおりたきゃ おれに かちな。',
@@ -159,8 +161,8 @@ export class Story {
     const near = (o) => (!o.show || o.show()) && Math.hypot(o.p.x - p.x, o.p.z - p.z) < o.r && Math.abs((o.p.y || 0) - p.y) < (o.dy || 0.9);
     for (const o of this.objs) if (o.first && near(o)) return o;
     const n = g.npcs.nearest(p, 1.5);
-    // ものの ほうが ちかければ、そちらを さきに
-    if (n) for (const o of this.objs) if (near(o) && Math.hypot(o.p.x - p.x, o.p.z - p.z) < n.d) return o;
+    // ものの ほうが ちかければ、そちらを さきに（まだ わざを おそわっていない たかい ところの ねこは、ねこが さき）
+    if (n && !(n.obj.def && n.obj.def.sky && !this.st.flags['sp_' + n.obj.id])) for (const o of this.objs) if (near(o) && Math.hypot(o.p.x - p.x, o.p.z - p.z) < n.d) return o;
     if (n) return { label: n.kind === 'cat' ? `${n.name}に はなしかける` : `${n.name}に ちかよる`, fn: () => (n.kind === 'cat' ? this.talkCat(n.obj) : this.talkHuman(n.obj)) };
     for (const o of this.objs) if (near(o)) return o;
     return null;
@@ -266,7 +268,7 @@ export class Story {
       const h = this.hearts(id), it = st.items, o = [{ label: 'はなす', value: 'talk' }, { label: 'はなを くっつける', sub: 'ねこの あいさつ', value: 'greet' }];
       if (h >= 1) o.push({ label: 'いっしょに あそぶ', value: 'play', disabled: !!st.daily['p_' + id], sub: st.daily['p_' + id] ? 'きょうは もう あそんだ' : '' });
       if (Object.keys(ITEMS).some((k) => it[k] > 0)) o.push({ label: 'おくりものを する', value: 'gift' });
-      if ((h >= 2 || st.mate === id || (id === 'chibi' && f.chibiFound && !f.chibiHome)) && !(st.mate === id && this.mateBusy())) o.push({ label: st.follower === id ? 'ここで わかれる' : 'ついてきて', value: 'follow' });
+      if ((h >= 2 || st.mate === id || (id === 'chibi' && f.chibiFound && !f.chibiHome)) && !d.sky && !(st.mate === id && this.mateBusy())) o.push({ label: st.follower === id ? 'ここで わかれる' : 'ついてきて', value: 'follow' });
       if (d.romance && h >= 5 && !st.mate) o.push({ label: 'カップルに なる', value: 'love' });
       if (st.mate === id && f.moon && !st.nest) o.push({ label: 'すを つくる', sub: 'ふたりの かえる ばしょ', value: 'nest' });
       if (id === 'mikeba' && f.bossWon) o.push({ label: 'いきかたを そうだんする', value: 'life' });
@@ -319,7 +321,7 @@ export class Story {
   async fight(c, o = {}) {
     const st = this.st, id = c.id;
     const lv = o.lv || (c.def.stray ? clamp(st.lv + (id === 'nora1' ? -1 : id === 'nora2' ? 0 : 1), 1, 20) : Math.min(20, c.def.lv + (st.wins[id] || 0)));
-    const r = await this.g.battle.run(c, { lv, canRun: o.canRun, cheer: o.cheer, intro: o.intro });
+    const r = await this.g.battle.run(c, { lv, canRun: o.canRun, cheer: o.cheer, intro: o.intro, stage: SKY[id] && SKY[id].me });
     if (r === 'win') st.wins[id] = (st.wins[id] || 0) + 1;
     else if (r === 'lose') st.hp = Math.max(st.hp, Math.round(this.maxHp() * 0.3));
     return r;
@@ -721,4 +723,4 @@ export class Story {
     st.flags.intro = true;
   }
 }
-Object.assign(Story.prototype, PortStory, RouteStory, TripStory, CityLife, HomeLife, MorningRain, IslandLife, Outskirts, WestHill, CityEast);
+Object.assign(Story.prototype, PortStory, RouteStory, TripStory, CityLife, HomeLife, MorningRain, IslandLife, Outskirts, WestHill, CityEast, SkyCats);

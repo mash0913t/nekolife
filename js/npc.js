@@ -48,6 +48,13 @@ export const CAST = {
   // ---- うらやまと ねこがわの ねこ ----
   yama: { name: 'ヤマ', coat: 'kiji', body: 'chubby', face: 'kizu', seed: 91, lv: 8, voice: 0.66, vo: 'kasure', like: 'matatabi', scale: 1.18, say: 'ガルル', atk: 1.1, def: 1.1, hp: 1.25, title: 'うらやまの ヤマ' },
   ayu: { name: 'アユ', sex: 'f', coat: 'hachi', body: 'slim', face: 'pacchiri', seed: 92, lv: 4, voice: 1.18, vo: 'suzu', like: 'fish', scale: 0.93, say: 'みゃお', spd: 1.1 },
+  // ---- たかい ところの ねこ（sky: true。したには おりてこない。story12.js） ----
+  yuge: { name: 'ユゲ', coat: 'shiro', body: 'round', face: 'tare', seed: 101, lv: 5, voice: 1.1, vo: 'amae', like: 'fish', scale: 1.05, say: 'ふわぁ', hp: 1.1, spd: 0.85, sky: true, title: 'せんとうの ユゲ' },
+  kozue: { name: 'コズエ', sex: 'f', coat: 'mike', body: 'slim', face: 'pacchiri', seed: 102, lv: 6, voice: 1.18, vo: 'suzu', like: 'matatabi', say: 'なぁん', spd: 1.2, sky: true, title: 'くすのきの コズエ' },
+  ten: { name: 'テン', coat: 'chatora', body: 'normal', face: 'niko', seed: 103, lv: 7, voice: 0.74, vo: 'oldie', like: 'fish', say: 'カカッ', spd: 1.15, sky: true, title: 'おおやねの テン' },
+  tsubasa: { name: 'ツバサ', coat: 'saba', body: 'slim', face: 'tsuri', seed: 104, lv: 9, voice: 0.9, vo: 'kasure', like: 'teaser', say: 'ニャッ', atk: 1.1, spd: 1.2, sky: true, title: 'おくじょうの ツバサ' },
+  akari: { name: 'アカリ', sex: 'f', coat: 'cream', body: 'normal', face: 'bikkuri', seed: 105, lv: 11, voice: 1.3, vo: 'amae', like: 'kai', say: 'にゃっ', spd: 1.1, sky: true, title: 'とうだいの アカリ' },
+  stella: { name: 'ステラ', sex: 'f', coat: 'kuro', body: 'slim', face: 'pacchiri', seed: 106, lv: 14, voice: 1.02, vo: 'siam', like: 'matatabi', say: '……にゃ', def: 1.1, spd: 1.1, city: true, sky: true, title: 'タワーの ステラ' },
   // ---- にしの おかの ねこ ----
   gin: { name: 'ギン', coat: 'gray', body: 'slim', face: 'jito', seed: 93, lv: 6, voice: 0.8, vo: 'hikui', like: 'fish', scale: 1.08, say: 'ニャッ', atk: 1.05, def: 1.05, title: 'にしのおかの ギン' },
   momo: { name: 'モモ', sex: 'f', coat: 'cream', body: 'round', face: 'pacchiri', seed: 94, lv: 2, voice: 1.4, vo: 'koneko', like: 'teaser', scale: 0.72, say: 'みゃ', spd: 1.15 },
@@ -114,6 +121,9 @@ export const ANCHORS = {
   // ---- うらやま・ねこがわ ----
   yamaRock: A(-7, 7.1, -92, 0.3, 0, ['loaf', 'sit']), yamaKoya: A(-24.0, 3.6, -91.8, 0, 0.5, ['loaf', 'sit']), yamaTree: A(-20.8, 3.6, -80.0, 0.6, 0.8, ['sit', 'loaf']),
   ayuKawara: A(75.6, -0.24, 20, -0.3, 1.2, ['stand', 'sit']), ayuUnder: A(76.6, -0.24, 0.8, -1.57, 0.6, ['loaf', 'sit']), ayuDote: A(65, 1.21, 12, 1.57, 1.0, ['sit', 'loaf']),
+  // ---- たかい ところ（けんかの とき じぶんが たつ ところは battle.js の SKY） ----
+  sentoUe: A(25.5, 7.6, -8.0, Math.PI, 0, ['loaf', 'sit']), kusuUe: A(-21.5, 10.5, -82, -1.57, 0, ['sit', 'loaf']), jinjaUe: A(-34.4, 5.3, -38.75, -1.57, 0, ['sit', 'loaf']),
+  biruUe: A(40, 8.5, 7.0, Math.PI, 0, ['sit', 'stand']), todaiUe: A(7.6, 10.9, 99.1, -1.57, 0, ['sit', 'loaf']), towerUe: A(484.6, 36, -213, -1.57, 0, ['sit', 'loaf']),
   // ---- にしの おか ----
   ginIshi: A(-100, 7.2, 13.5, 1.57, 0, ['loaf', 'sit']), ginPark: A(-91.2, 4.8, -24.0, 0, 0.8, ['loaf', 'sit']), ginDokan: A(-78.6, 3.6, 31.0, 0, 0.5, ['loaf', 'sit']),
   momoDokan: A(-76.2, 3.6, 26.5, 1.57, 0.6, ['sit', 'stand', 'loaf']), momoHouse: A(-70.7, 2.4, 21.6, 0, 0.6, ['sit', 'stand']),
