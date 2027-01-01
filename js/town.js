@@ -203,6 +203,39 @@ export function buildTown(scene, M) {
     }
     return { cy, th };
   }
+  // のぼれる 木の えだ：みきの まわりを ぐるっと まわる らせん（45どずつ・rise ずつ たかく）。ななめ となりの えだへ とびうつって のぼる
+  // o: { top: いちばん うえの たかさ, n: ほんすう, turn: いちばん うえの えだの むき, L: ながさ, last: うえの えだの ながさ, k: みための ふとさ, leaf: はっぱの いろ, stump: [きりかぶの たかさ, 地面] }
+  function climbBranches(x, z, o) {
+    const BARK = rgb('#cbbba8'), rise = o.rise || 0.62, k0 = o.k || 1, leaf = o.leaf || '#66b83e';
+    // さきが ほそい えだの ひとふし（p から q へ、ふとさ r0 → r1）
+    const limb = (p, q, r0, r1, joint) => {
+      const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], len = Math.hypot(dx, dy, dz);
+      bt('bark').add(unitCyl(8, Math.round((r1 / r0) * 20) / 20), mat4((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, Math.acos(dy / len), Math.atan2(dx, dz), 0, r0, len, r0), { c: BARK, sv: len * 0.8, su: 2 });
+      if (joint) sph('bark', q[0], q[1], q[2], r1, r1, r1, BARK);
+    };
+    for (let i = 0; i < o.n; i++) {
+      const a = (o.turn || 0) + ((i - o.n + 1) * Math.PI) / 4, y = o.top - (o.n - 1 - i) * rise, ux = Math.cos(a), uz = Math.sin(a), last = i === o.n - 1, L = last ? o.last : o.L, w = last ? 0.26 : 0.22;
+      // みための えだ：うえの めんは あるく たかさ（y）に そろえて、ゆるく まがりながら ほそく なる
+      const wob = Math.sin(i * 2.4) > 0 ? 1 : -1, at = (d, side, yy) => [x + ux * d - uz * side, yy, z + uz * d + ux * side];
+      const pts = [[0.2 * k0, 0, 0.29 * k0], [L * 0.38, 0.07 * wob, 0.2 * k0], [L * 0.7, -0.06 * wob, 0.155 * k0], [L, 0.03 * wob, 0.11 * k0]];
+      for (let k = 0; k < 3; k++) limb(at(pts[k][0], pts[k][1], y - pts[k][2] + 0.01), at(pts[k + 1][0], pts[k + 1][1], y - pts[k + 1][2] + 0.01), pts[k][2], pts[k + 1][2], true);
+      // さきの わかれめと、よこの こえだ（はっぱつき。あたり判定は なし）
+      const twig = (d0, s0, r0, d1, s1, up, n) => {
+        const p = at(d0, s0, y - r0 - 0.02), q = at(d1, s1, y + up), m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.05, (p[2] + q[2]) / 2]; limb(p, m, r0, r0 * 0.7); limb(m, q, r0 * 0.7, r0 * 0.35);
+        for (let k = 0; k < n; k++) { const t = k * 2.1 + i; card(q[0] + Math.cos(t) * 0.17, q[1] + 0.04 + (k % 2) * 0.12, q[2] + Math.sin(t) * 0.17, 0.62 - k * 0.07, rgb(leaf, 0.88 + ((i + k) % 3) * 0.1), null, 'leaves'); }
+      };
+      twig(L - 0.03, 0.03 * wob, 0.08 * k0, L + 0.62, 0.4, 0.16, 3); twig(L - 0.03, 0.03 * wob, 0.075 * k0, L + 0.5, -0.42, 0.02, 3);
+      twig(L * 0.62, -0.08, 0.065 * k0, L * 0.92, -0.72, -0.16, 2);
+      // たてよこの むきは ひとつの 箱、ななめは ちいさい 箱を ならべる
+      if (Math.abs(ux * uz) < 0.01) col.box(x + Math.min(ux * L, 0) - Math.abs(uz) * w, y - 0.24, z + Math.min(uz * L, 0) - Math.abs(ux) * w, x + Math.max(ux * L, 0) + Math.abs(uz) * w, y, z + Math.max(uz * L, 0) + Math.abs(ux) * w, { nocam: true });
+      else for (let d = 0.35; d < L; d += 0.15) col.box(x + ux * d - w * 0.8, y - 0.24, z + uz * d - w * 0.8, x + ux * d + w * 0.8, y, z + uz * d + w * 0.8, { nocam: true });
+    }
+  }
+  // きりかぶ（きの ねもとの ふみだい）。col は 四角
+  function stump(x, z, y0, h, r) {
+    cyl('bark', x, y0 - 0.05, z, r, h + 0.04, rgb('#cbbba8'), { rt: 0.88, seg: 12, su: 3, col: false }); cyl('plain', x, y0 + h - 0.015, z, r * 0.8, 0.02, rgb('#d8b888'), { seg: 12, col: false });
+  }
+
   // 枝（当たり判定つき。上面の高さ top）
   function branch(x0, z0, x1, z1, top, rad = 0.13) {
     const horiz = Math.abs(x1 - x0) > Math.abs(z1 - z0), len = horiz ? Math.abs(x1 - x0) : Math.abs(z1 - z0);
@@ -333,7 +366,7 @@ export function buildTown(scene, M) {
     return { zf, out, h };
   }
 
-  const K = { bt, box, flat, cyl, hcyl, sph, wall, gable, flatRoof, house, sign, wq, pane, windowsRow, acUnit, crate, cardboard, bin, pot, card, weeds, tree, pole, wire, wireBar, vending, car, bicycle, bench, paperLantern, unitCyl, DR, C, TU, R, rr, col, info, group, mat4 };
+  const K = { bt, box, flat, cyl, hcyl, sph, wall, gable, flatRoof, house, sign, wq, pane, windowsRow, acUnit, crate, cardboard, bin, pot, card, weeds, tree, climbBranches, stump, pole, wire, wireBar, vending, car, bicycle, bench, paperLantern, unitCyl, DR, C, TU, R, rr, col, info, group, mat4 };
   K.DR = DR = dressKit({ bt, wq, sideLen, C, unitCyl, hcyl, cyl, wireBar, group: () => group });
   const IN = insideKit(K); // 中に はいれる たてもの
 
@@ -580,7 +613,13 @@ export function buildTown(scene, M) {
   flat('sand', -44, 14.5, -13, 41, 0.012); flat('grass', -44, 28, -26, 41, 0.02); flat('grass', -24, 33.5, -13.5, 41, 0.02); flat('grass', -44, 15, -33, 20, 0.02);
   wall(-44, 14.5, -30.5, 14.5, 1.0, 'hedge'); wall(-27, 14.5, -13, 14.5, 1.0, 'hedge'); wall(-13, 14.5, -13, 25.8, 1.0, 'hedge'); wall(-13, 28.7, -13, 41, 1.0, 'hedge');
   wall(-44, 41, -13, 41, 1.2, 'hedge'); wall(-44, 14.5, -44, 41, 1.6);
-  for (const [x, z, h] of [[-40.5, 17.5, 9], [-19.5, 17.6, 8.5], [-41, 38.5, 9.5], [-16.5, 38.3, 8], [-30.5, 34.5, 10]]) tree(x, z, { h, r: 3.5, trunk: 0.28, cards: 110, leaf: 1.25, tint: '#5fbf40' });
+  for (const [x, z, h, turn] of [[-40.5, 17.5, 9, 0.8], [-19.5, 17.6, 8.5, 2.4], [-41, 38.5, 9.5, -0.8], [-16.5, 38.3, 8, -2.4], [-30.5, 34.5, 10, 0]]) {
+    tree(x, z, { h, r: 3.5, trunk: 0.34, cards: 110, leaf: 1.25, tint: '#5fbf40' });
+    // きりかぶ → いちばん したの えだ（1.25）→ らせんに うえへ。はっぱの なかまで のぼれる
+    const n = Math.round((h - 3.3 - 1.25) / 0.62) + 1, q = Math.round(turn / (Math.PI / 4)) * (Math.PI / 4), sa = q - (n * Math.PI) / 4, sx = x + Math.cos(sa) * 0.95, sz = z + Math.sin(sa) * 0.95;
+    climbBranches(x, z, { top: 1.25 + (n - 1) * 0.62, n, turn: q, L: 1.75, last: 2.3, k: 0.78, leaf: '#5fbf40' });
+    stump(sx, sz, 0, 0.62, 0.46); col.box(sx - 0.38, 0, sz - 0.38, sx + 0.38, 0.62, sz + 0.38);
+  }
   // ぶらんこ
   for (const x of [-36.4, -32.6]) { wireBar([x, 0, 20.2], [x, 2.3, 21], 0.035, C.blue); wireBar([x, 0, 21.8], [x, 2.3, 21], 0.035, C.blue); col.box(x - 0.06, 0, 20.9, x + 0.06, 2.3, 21.1); }
   wireBar([-36.4, 2.3, 21], [-32.6, 2.3, 21], 0.035, C.blue); col.box(-36.4, 2.24, 20.96, -32.6, 2.33, 21.04);

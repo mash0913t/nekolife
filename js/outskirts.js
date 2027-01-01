@@ -3,7 +3,7 @@
 import { rgb } from './geom.js';
 
 export function buildOutskirts(K, IN) {
-  const { bt, box, flat, cyl, hcyl, sph, house, sign, tree, bench, crate, card, pane, windowsRow, gable, TU, C, rr, R, col, info, DR, unitCyl, mat4 } = K;
+  const { bt, box, flat, cyl, hcyl, sph, house, sign, tree, bench, crate, card, pane, windowsRow, gable, TU, C, rr, R, col, info, DR, climbBranches, stump } = K;
   const P = {}, ROCK = rgb('#8a8f93'), EARTH = rgb('#a08858'), STONE = rgb('#9a9070');
   const sideLen = (side, b) => (side === 's' || side === 'n' ? b.x1 - b.x0 : b.z1 - b.z0);
   // たかい ところにも たてられる こや
@@ -55,34 +55,9 @@ export function buildOutskirts(K, IN) {
   P.wakimizu = { x: 24, y: 3.62, z: -99.9 };
   // くすのき（だんだん 3）と えだ
   const TX = -24, TZ = -82; tree(TX, TZ, { h: 3.6 + 10.5, r: 4.4, cards: 120, trunk: 0.5 });
-  const BARK = rgb('#cbbba8'), LEAF = '#66b83e';
   // ねもとの きりかぶ（ここから いちばん したの えだへ）
-  col.box(TX + 0.5, 3.6, TZ - 1.0, TX + 1.6, 4.3, TZ + 0.2);
-  cyl('bark', TX + 1.05, 3.55, TZ - 0.4, 0.66, 0.74, BARK, { rt: 0.88, seg: 12, su: 3, col: false }); cyl('plain', TX + 1.05, 4.285, TZ - 0.4, 0.53, 0.02, rgb('#d8b888'), { seg: 12, col: false });
-  // えだ：みきの まわりを ぐるっと まわる らせん（45どずつ・0.62ずつ たかく）。ななめ となりの えだへ とびうつって のぼる
-  const NB = 10, TOP = 10.5, RISE = 0.62;
-  // さきが ほそい えだの ひとふし（p から q へ、ふとさ r0 → r1）
-  const limb = (p, q, r0, r1) => {
-    const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], len = Math.hypot(dx, dy, dz);
-    bt('bark').add(unitCyl(8, Math.round((r1 / r0) * 20) / 20), mat4((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, Math.acos(dy / len), Math.atan2(dx, dz), 0, r0, len, r0), { c: BARK, sv: len * 0.8, su: 2 });
-    sph('bark', q[0], q[1], q[2], r1, r1, r1, BARK);
-  };
-  for (let i = 0; i < NB; i++) {
-    const a = ((i - NB + 1) * Math.PI) / 4, y = TOP - (NB - 1 - i) * RISE, ux = Math.cos(a), uz = Math.sin(a), last = i === NB - 1, L = last ? 2.9 : 2.0, w = last ? 0.26 : 0.22;
-    // みための えだ：うえの めんは あるく たかさ（y）に そろえて、ゆるく まがりながら ほそく なる
-    const wob = Math.sin(i * 2.4) > 0 ? 1 : -1, at = (d, side, yy) => [TX + ux * d - uz * side, yy, TZ + uz * d + ux * side];
-    const pts = [[0.2, 0, 0.29], [L * 0.38, 0.07 * wob, 0.2], [L * 0.7, -0.06 * wob, 0.155], [L, 0.03 * wob, 0.11]];
-    for (let k = 0; k < 3; k++) limb(at(pts[k][0], pts[k][1], y - pts[k][2] + 0.01), at(pts[k + 1][0], pts[k + 1][1], y - pts[k + 1][2] + 0.01), pts[k][2], pts[k + 1][2]);
-    // さきの わかれめと、よこの こえだ（はっぱつき。あたり判定は なし）
-    const twig = (d0, s0, r0, d1, s1, up, n) => {
-      const p = at(d0, s0, y - r0 - 0.02), q = at(d1, s1, y + up), m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.05, (p[2] + q[2]) / 2]; limb(p, m, r0, r0 * 0.7); limb(m, q, r0 * 0.7, r0 * 0.35);
-      for (let k = 0; k < n; k++) { const t = k * 2.1 + i; card(q[0] + Math.cos(t) * 0.17, q[1] + 0.04 + (k % 2) * 0.12, q[2] + Math.sin(t) * 0.17, 0.62 - k * 0.07, rgb(LEAF, 0.88 + ((i + k) % 3) * 0.1), null, 'leaves'); }
-    };
-    twig(L - 0.03, 0.03 * wob, 0.08, L + 0.62, 0.4, 0.16, 3); twig(L - 0.03, 0.03 * wob, 0.075, L + 0.5, -0.42, 0.02, 3);
-    twig(L * 0.62, -0.08, 0.065, L * 0.92, -0.72, -0.16, 2);
-    if (i % 2) col.box(TX + Math.min(ux * L, 0) - Math.abs(uz) * w, y - 0.24, TZ + Math.min(uz * L, 0) - Math.abs(ux) * w, TX + Math.max(ux * L, 0) + Math.abs(uz) * w, y, TZ + Math.max(uz * L, 0) + Math.abs(ux) * w, { nocam: true });
-    else for (let d = 0.35; d < L; d += 0.15) col.box(TX + ux * d - w * 0.8, y - 0.24, TZ + uz * d - w * 0.8, TX + ux * d + w * 0.8, y, TZ + uz * d + w * 0.8, { nocam: true });
-  }
+  const TOP = 10.5; stump(TX + 1.05, TZ - 0.4, 3.6, 0.7, 0.66); col.box(TX + 0.5, 3.6, TZ - 1.0, TX + 1.6, 4.3, TZ + 0.2);
+  climbBranches(TX, TZ, { top: TOP, n: 10, L: 2.0, last: 2.9 });
   P.bigtree = { x: TX + 1.5, y: TOP, z: TZ }; P.kusunoki = { x: TX + 3.2, y: 3.62, z: TZ + 2.0 };
   bench(12, -86, 'x', 4.8);
   // さんちょう：ほこら・ひょうしき・ヤマの いわ（だんだん 5）
