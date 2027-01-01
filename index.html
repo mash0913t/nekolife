@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ねこライフ</title>
+<meta name="description" content="猫になって、小さな海辺の町でくらす3Dゲーム。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ねこライフ">
+<meta name="claude:search" content="猫になって日本の小さな海辺の町を四本足で歩きまわる3Dの箱庭ゲーム。塀や屋根、港の灯台に登って探検し、電車や漁船に乗り、ほかの猫と友だちやカップルになったり、コマンドを選ぶターン制のけんかをしたり、人に飼ってもらうか野良でいるかを選べる。キーボード、マウス、ゲームコントローラーで遊ぶ。猫の探索ゲーム、ねこゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 青空の町：白い ふだに、空の青と ひまわりの黄色 */
+  color-scheme: light;
+  --ai: #1b8cf2;
+  --ai-soft: #dff2ff;
+  --washi: #ffffff;
+  --sumi: #20325e;
+  --me: #ffd02e;
+  --sakura: #ff5f96;
+  --take: #2fc46a;
+  --beni: #ff4a5a;
+  --line: rgba(32, 50, 94, 0.16);
+  --f-title: "Mochiy Pop One", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+  --f-body: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif;
+  /* 配置：全面に3Dの画面、その上に四すみのふだと下の会話わく */
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--ai); color: var(--washi); font-family: var(--f-body); font-weight: 700; overflow: hidden; -webkit-user-select: none; user-select: none; touch-action: none; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+#ui { position: absolute; inset: 0; pointer-events: none; font-size: clamp(14px, 1.9vmin, 19px); }
+#ui > * { pointer-events: none; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* ---- ふだ（状態・時刻） ---- */
+.card { background: rgba(255, 255, 255, 0.92); color: var(--sumi); border: 2px solid #fff; box-shadow: 0 4px 14px rgba(20, 60, 130, 0.22); border-radius: 14px; padding: 0.55em 0.8em; backdrop-filter: blur(4px); }
+#status { position: absolute; left: 16px; top: 16px; min-width: 13em; display: flex; flex-direction: column; gap: 0.3em; }
+#status .name { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; }
+#status .name b { font-family: var(--f-title); font-size: 1.15em; letter-spacing: 0.04em; }
+#status .name span { font-variant-numeric: tabular-nums; opacity: 0.85; font-size: 0.85em; }
+.bar { display: grid; grid-template-columns: 4.3em 1fr 3.4em; align-items: center; gap: 0.5em; font-size: 0.8em; }
+.bar i { display: block; height: 0.6em; border-radius: 1em; background: rgba(32, 50, 94, 0.13); overflow: hidden; }
+.bar i b { display: block; height: 100%; width: 50%; border-radius: 1em; background: var(--me); transition: width 0.35s; }
+.bar.hunger i b { background: var(--sakura); }
+.bar.xp i b { background: var(--ai); }
+.bar.xp i { height: 0.4em; }
+.bar.sta i b { background: var(--take); }
+.bar em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; opacity: 0.85; }
+#clock { position: absolute; right: 16px; top: 16px; display: flex; align-items: center; gap: 0.7em; }
+#clock .sky { width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--me); box-shadow: 0 0 0.6em rgba(255, 190, 30, 0.8); }
+#clock .sky.night { background: #ffe58a; box-shadow: inset -0.45em -0.12em 0 0 #3a4fb8; }
+#clock .sky.yu { background: #ff7a3c; box-shadow: 0 0 0.6em rgba(255, 110, 60, 0.8); }
+#clock .sky.asa { background: #ffb84a; }
+#daybar { position: relative; width: 9.5em; height: 0.6em; margin-top: 0.3em; border-radius: 1em; background: linear-gradient(90deg, #2c3f9e 0 17%, #ff9fa0 22%, #7fd2ff 31%, #38a8ff 50%, #7fd2ff 64%, #ff8a4a 74%, #8a4ab0 79%, #2c3f9e 85%); }
+#daybar i { position: absolute; top: 50%; width: 1em; height: 1em; margin: -0.5em 0 0 -0.5em; border-radius: 50%; background: #fff; border: 3px solid var(--beni); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+#clock .t { display: flex; flex-direction: column; line-height: 1.2; }
+#clock .t small { opacity: 0.75; font-size: 0.75em; }
+#clock .t span { font-variant-numeric: tabular-nums; }
+#place { position: absolute; left: 50%; top: 9%; transform: translateX(-50%); font-family: var(--f-title); font-size: 1.7em; letter-spacing: 0.12em; text-shadow: 0 0 6px #1668c0, 0 3px 0 #1668c0, 0 2px 14px rgba(10, 50, 120, 0.6); opacity: 0; transition: opacity 0.8s; white-space: nowrap; }
+#place.on { opacity: 1; }
+#place::after { content: ""; display: block; height: 2px; margin-top: 0.25em; background: linear-gradient(90deg, transparent, var(--me), transparent); }
+#prompt { position: absolute; left: 50%; bottom: 17%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.6em; padding: 0.4em 0.9em 0.4em 0.5em; border-radius: 2em; background: #fff; color: var(--sumi); border: 3px solid var(--me); box-shadow: 0 4px 14px rgba(20, 60, 130, 0.3); white-space: nowrap; }
+#s-run { display: flex; align-items: center; gap: 0.6em; margin-top: 0.15em; padding: 0.3em 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0.85em; cursor: pointer; pointer-events: auto; touch-action: none; }
+#s-run i { position: relative; width: 2.6em; height: 1.4em; border-radius: 1em; background: #c3ccd8; transition: background 0.15s; }
+#s-run i::after { content: ''; position: absolute; left: 0.2em; top: 0.2em; width: 1em; height: 1em; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+#s-run.on i { background: var(--ai); }
+#s-run.on i::after { transform: translateX(1.2em); }
+#s-run em { font-style: normal; }
+kbd { font: inherit; font-size: 0.85em; min-width: 1.9em; padding: 0.15em 0.5em; text-align: center; border-radius: 0.45em; background: var(--ai); color: #fff; box-shadow: 0 2px 0 #0f5cab; }
+#toasts { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.5em; width: min(92%, 34em); }
+.toast { padding: 0.5em 1.1em; border-radius: 0.6em; background: rgba(255, 255, 255, 0.96); color: var(--sumi); box-shadow: 0 4px 14px rgba(20, 60, 130, 0.25); border-left: 6px solid var(--me); animation: toast 4.2s forwards; text-align: center; line-height: 1.5; }
+.toast.good { border-left-color: var(--take); }
+.toast.love { border-left-color: var(--sakura); }
+.toast.bad { border-left-color: var(--beni); }
+@keyframes toast { 0% { opacity: 0; transform: translateY(-8px); } 8%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+#help { position: absolute; left: 16px; bottom: 16px; font-size: 0.78em; line-height: 1.9; text-shadow: 0 1px 3px rgba(10, 40, 100, 0.95), 0 0 8px rgba(10, 40, 100, 0.6); }
+#help div { display: flex; gap: 0.5em; align-items: center; }
+#help kbd { font-size: 0.85em; min-width: 1.6em; padding: 0.05em 0.4em; }
+#goalchip { position: absolute; right: 16px; top: 6.9em; max-width: 17em; font-size: 0.82em; line-height: 1.5; }
+#goalchip small { display: block; opacity: 0.7; font-size: 0.85em; }
+
+/* ---- 会話 ---- */
+#dialog { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); width: min(94%, 44em); min-height: 6.4em; padding: 1.5em 1.4em 1.1em; background: var(--washi); color: var(--sumi); border-radius: 20px; border: 4px solid var(--ai); box-shadow: 0 10px 30px rgba(10, 50, 120, 0.35); pointer-events: auto; cursor: pointer; }
+#dialog .who { position: absolute; left: 1.1em; top: -0.95em; padding: 0.15em 0.9em; background: var(--ai); color: #fff; border-radius: 2em; font-family: var(--f-title); letter-spacing: 0.06em; border: 3px solid #fff; box-shadow: 0 3px 8px rgba(10, 50, 120, 0.3); }
+#dialog .who:empty { display: none; }
+#dialog .text { margin: 0; font-size: 1.18em; line-height: 1.85; letter-spacing: 0.03em; min-height: 3.6em; white-space: pre-wrap; }
+#dialog .next { position: absolute; right: 1em; bottom: 0.5em; color: var(--beni); animation: bob 0.9s infinite; }
+@keyframes bob { 50% { transform: translateY(4px); } }
+#choices { position: absolute; right: max(3%, calc(50% - 22em)); bottom: calc(4% + 8.2em); display: flex; flex-direction: column; gap: 0.45em; min-width: 14em; pointer-events: auto; }
+#choices.center { right: max(5%, calc(50% - 30em)); bottom: 24%; }
+#choices h3 { margin: 0 0 0.2em; word-break: keep-all; overflow-wrap: anywhere; font-family: var(--f-title); font-size: 1em; letter-spacing: 0.08em; text-shadow: 0 2px 6px rgba(10, 40, 100, 0.95); }
+.opt { text-align: left; padding: 0.55em 1em 0.55em 1.9em; border-radius: 0.6em; border: 3px solid #fff; background: rgba(255, 255, 255, 0.95); color: var(--sumi); box-shadow: 0 3px 10px rgba(20, 60, 130, 0.2); position: relative; line-height: 1.4; }
+.opt small { display: block; opacity: 0.72; font-size: 0.78em; }
+.opt.sel { border-color: var(--me); background: #fff6c8; }
+.opt.sel::before { content: ""; position: absolute; left: 0.7em; top: 50%; width: 0.55em; height: 0.55em; margin-top: -0.28em; border-radius: 50%; background: var(--beni); }
+.opt:disabled { opacity: 0.45; }
+
+/* ---- けんか ---- */
+#battle { position: absolute; inset: 0; }
+.fighter { position: absolute; top: 16px; width: min(42%, 19em); }
+#b-me { left: 16px; }
+#b-foe { right: 16px; }
+#battle.swap #b-me { left: auto; right: 16px; }
+#battle.swap #b-foe { right: auto; left: 16px; }
+.fighter .name { display: flex; justify-content: space-between; align-items: baseline; }
+.fighter .name b { font-family: var(--f-title); font-size: 1.15em; }
+.fighter .tags { min-height: 1.3em; font-size: 0.72em; display: flex; gap: 0.4em; margin-top: 0.2em; }
+.fighter .tags span { padding: 0 0.5em; border-radius: 1em; background: var(--ai-soft); border: 1px solid var(--line); }
+#b-panel { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); width: min(96%, 54em); display: grid; grid-template-columns: 1fr 1.3fr; gap: 0.7em; align-items: end; pointer-events: auto; }
+#b-msg { background: var(--washi); color: var(--sumi); border-radius: 18px; border: 4px solid var(--ai); padding: 1em 1.2em; font-size: 1.12em; line-height: 1.8; min-height: 6.6em; white-space: pre-wrap; box-shadow: 0 10px 30px rgba(10, 50, 120, 0.35); }
+#b-cmd { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4em; }
+#b-cmd.many { grid-template-columns: 1fr 1fr 1fr; max-height: 46vh; overflow-y: auto; }
+#b-cmd .opt { padding: 0.55em 0.6em 0.55em 1.7em; display: flex; justify-content: space-between; align-items: center; gap: 0.3em; white-space: nowrap; }
+#b-cmd .opt .cost { order: 2; flex: none; min-width: 1.5em; height: 1.5em; line-height: 1.5em; text-align: center; border-radius: 1em; font-size: 0.78em; background: var(--take); color: #fff; font-variant-numeric: tabular-nums; }
+#b-cmd .opt .cost:empty { visibility: hidden; }
+#b-cmd .opt:disabled .cost { background: var(--beni); color: var(--washi); }
+.pop { position: absolute; font-family: var(--f-title); font-size: 2em; color: var(--me); text-shadow: 0 2px 0 var(--sumi), 0 0 4px var(--sumi), 0 0 12px rgba(20, 50, 120, 0.6); animation: pop 0.9s forwards; white-space: nowrap; transform: translate(-50%, -50%); }
+.pop.heal { color: var(--take); } .pop.love { color: var(--sakura); } .pop.miss { color: var(--washi); font-size: 1.3em; }
+@keyframes pop { 0% { opacity: 0; margin-top: 10px; } 15% { opacity: 1; margin-top: 0; } 100% { opacity: 0; margin-top: -46px; } }
+#slash { position: absolute; inset: 0; background: var(--sumi); opacity: 0; }
+#slash.go { animation: slash 0.95s ease-in forwards; }
+@keyframes slash { 0% { opacity: 0; clip-path: polygon(0 0, 0 0, 0 0); } 10% { opacity: 1; clip-path: polygon(18% 0, 24% 0, 10% 100%, 4% 100%); } 30% { clip-path: polygon(18% 0, 24% 0, 10% 100%, 4% 100%, 4% 100%, 46% 100%, 60% 0, 54% 0, 40% 100%, 4% 100%); } 50% { clip-path: polygon(18% 0, 24% 0, 10% 100%, 40% 100%, 54% 0, 60% 0, 46% 100%, 76% 100%, 90% 0, 96% 0, 82% 100%, 4% 100%); } 75%, 100% { opacity: 1; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } }
+#fade { position: absolute; inset: 0; background: #15357e; opacity: 0; transition: opacity 0.6s; }
+#fade.on { opacity: 1; }
+#fade.tap { pointer-events: auto; cursor: pointer; }
+#fade p { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(88%, 30em); margin: 0; text-align: center; font-size: 1.25em; line-height: 2.1; letter-spacing: 0.06em; white-space: pre-wrap; }
+
+/* ---- メニュー ---- */
+#menu { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(20, 90, 180, 0.45); color: var(--sumi); pointer-events: auto; }
+#menu .panel { width: min(94%, 46em); height: min(88%, 34em); display: grid; grid-template-rows: auto 1fr auto; background: #fff; border: 5px solid var(--ai); border-radius: 22px; overflow: hidden; }
+#menu nav { display: flex; gap: 0.2em; padding: 0.6em 0.6em 0; background: var(--ai); flex-wrap: wrap; }
+#menu nav button { padding: 0.5em 1em; border: 0; border-radius: 0.6em 0.6em 0 0; background: rgba(255, 255, 255, 0.2); color: #fff; font-family: var(--f-title); letter-spacing: 0.04em; }
+#menu nav button.sel { background: var(--washi); color: var(--sumi); opacity: 1; }
+#menu .body { padding: 1em 1.2em; overflow-y: auto; line-height: 1.7; }
+#menu .foot { padding: 0.5em 1em; border-top: 1px solid var(--line); font-size: 0.8em; display: flex; justify-content: space-between; align-items: center; gap: 1em; flex-wrap: wrap; }
+#menu h2 { margin: 0 0 0.4em; font-family: var(--f-title); font-size: 1.25em; letter-spacing: 0.06em; }
+#menu table { border-collapse: collapse; width: 100%; }
+#menu td, #menu th { padding: 0.3em 0.6em 0.3em 0; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+#menu th { opacity: 0.7; font-weight: 600; font-size: 0.85em; white-space: nowrap; }
+.hearts { color: var(--sakura); letter-spacing: 0.1em; white-space: nowrap; }
+.hearts i { font-style: normal; opacity: 0.25; }
+.goal { display: flex; gap: 0.6em; align-items: baseline; padding: 0.25em 0; }
+.goal::before { content: ""; flex: none; width: 0.8em; height: 0.8em; border: 2px solid var(--ai); border-radius: 0.2em; transform: translateY(0.1em); }
+.goal.done { opacity: 0.6; }
+.goal.done::before { background: var(--me); border-color: var(--me); }
+.row { display: flex; gap: 0.6em; flex-wrap: wrap; margin-top: 0.7em; }
+.btn { padding: 0.5em 1.2em; border-radius: 0.6em; border: 3px solid var(--line); background: #fff; color: var(--sumi); }
+.btn:hover, .btn:focus-visible, .btn.sel { border-color: var(--me); outline: none; }
+.btn.main { background: var(--me); color: var(--sumi); border-color: #fff; box-shadow: 0 4px 0 #d99a00, 0 8px 18px rgba(20, 60, 130, 0.3); }
+
+/* ---- タイトル ---- */
+#title { position: absolute; inset: 0; pointer-events: auto; background: linear-gradient(90deg, rgba(16, 110, 220, 0.78) 0%, rgba(30, 140, 240, 0.42) 38%, rgba(30, 140, 240, 0) 68%); display: flex; flex-direction: column; justify-content: center; padding: 0 clamp(20px, 7vw, 110px); gap: 1.4em; }
+#title h1 { margin: 0; font-family: var(--f-title); font-weight: 400; font-size: clamp(3rem, 11vmin, 7rem); line-height: 1.05; letter-spacing: 0.06em; text-shadow: 0 5px 0 #0f5cab, 0 8px 26px rgba(10, 40, 110, 0.5); }
+#title h1 span { color: var(--me); }
+#title .lead { margin: 0; max-width: 24em; line-height: 1.9; text-shadow: 0 1px 6px rgba(10, 50, 120, 0.8); }
+#title .col { display: flex; flex-direction: column; gap: 0.5em; width: min(100%, 17em); }
+#title .btn { text-align: left; font-size: 1.1em; }
+#t-note { margin: 0; max-width: 26em; font-size: 0.9em; line-height: 1.7; text-shadow: 0 1px 6px rgba(10, 50, 120, 0.8); }
+#t-note a { color: var(--me); font-weight: 900; }
+#make { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding: 14px clamp(10px, 3vw, 44px); }
+#make .panel { pointer-events: auto; width: min(100%, 27em); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75em; padding: 1em 1.2em 1.2em; background: rgba(255, 255, 255, 0.95); color: var(--sumi); border: 5px solid var(--ai); border-radius: 22px; box-shadow: 0 10px 30px rgba(10, 50, 120, 0.35); }
+#make h2 { margin: 0; font-family: var(--f-title); font-weight: 400; letter-spacing: 0.04em; font-size: 1.3em; }
+.mk h3 { margin: 0 0 0.3em; font-size: 0.85em; }
+.mk h3::before { content: ""; display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.4em; border-radius: 50%; background: var(--line); }
+.mk:has(.on) h3::before { background: var(--beni); }
+.chips { display: flex; gap: 0.35em; flex-wrap: wrap; position: relative; }
+.chips button { padding: 0.25em 0.8em; border-radius: 2em; border: 2px solid #bfe0fb; background: #eef8ff; font-size: 0.92em; white-space: nowrap; }
+.chips button.sel { border-color: #f0b400; background: var(--me); }
+#make label { display: flex; align-items: center; gap: 0.6em; }
+#make .row { margin: 0; align-items: center; }
+@media (max-width: 760px) { #make { justify-content: flex-end; align-items: center; } #make .panel { max-height: 58%; gap: 0.5em; padding: 0.7em 0.9em; } #make h2 { font-size: 1.05em; } .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.2em; } .chips button { flex: none; } }
+#catname { font: inherit; width: 9em; padding: 0.4em 0.7em; border-radius: 0.5em; border: 2px solid var(--line); background: var(--washi); color: var(--sumi); -webkit-user-select: text; user-select: text; }
+#catname:focus { border-color: var(--me); outline: none; }
+#loading { position: absolute; inset: 0; display: grid; place-items: center; background: #38a8ff; color: #fff; font-family: var(--f-title); font-size: 1.4em; letter-spacing: 0.2em; }
+
+/* ---- タッチ操作 ---- */
+#touch { position: absolute; inset: 0; }
+#stick { position: absolute; left: 22px; bottom: 22px; width: 132px; height: 132px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); border: 3px solid rgba(255, 255, 255, 0.8); pointer-events: auto; touch-action: none; }
+#stick i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); }
+#tbtn { position: absolute; right: 16px; bottom: 22px; display: grid; grid-template-columns: repeat(3, 64px); gap: 10px; pointer-events: auto; }
+#tbtn button { padding: 0; white-space: nowrap; height: 64px; border-radius: 50%; border: 3px solid #fff; background: rgba(27, 140, 242, 0.82); color: #fff; font-size: 0.8em; touch-action: none; }
+#tbtn button.on { background: var(--me); color: var(--sumi); }
+#tmenu { position: absolute; right: 16px; top: 11.4em; pointer-events: auto; }
+#mapbtn { position: absolute; right: 16px; top: 11.4em; pointer-events: auto; }
+body.touch #mapbtn { right: calc(16px + 7.4em); }
+@media (max-width: 760px) { #tmenu, #mapbtn { top: 6.6em; } }
+.bar i b.low { background: var(--beni) !important; }
+
+/* ---- ちず ---- */
+#map { position: absolute; inset: 0; background: #2f93e0; color: var(--sumi); pointer-events: auto; }
+#map-cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#map-tabs { position: absolute; left: 12px; top: 12px; right: 7em; display: flex; flex-wrap: wrap; gap: 0.4em; pointer-events: none; }
+#map-tabs button { pointer-events: auto; padding: 0.45em 0.9em; border-radius: 2em; border: 3px solid #fff; background: rgba(27, 140, 242, 0.9); color: #fff; font-family: var(--f-title); }
+#map-tabs button.sel { background: var(--me); color: var(--sumi); }
+#map-close { position: absolute; right: 12px; top: 12px; }
+#map-zoom { position: absolute; right: 12px; bottom: 5.2em; display: grid; gap: 8px; }
+#map-zoom button { padding: 0; width: 48px; height: 48px; border-radius: 50%; border: 3px solid #fff; background: rgba(27, 140, 242, 0.9); color: #fff; font-size: 1.4em; line-height: 1; }
+#map-foot { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 0.6em; pointer-events: none; }
+#map-foot .btn { pointer-events: auto; flex: none; }
+#map-key { display: flex; flex-wrap: wrap; gap: 0.1em 0.9em; padding: 0.35em 0.8em; border-radius: 1em; background: rgba(255, 255, 255, 0.92); font-size: 0.8em; }
+#map-key span { display: inline-flex; align-items: center; gap: 0.35em; white-space: nowrap; }
+#map-key i { font-style: normal; width: 0.8em; height: 0.8em; border-radius: 50%; }
+#map-key .me { background: #ff2f45; } #map-key .cat { background: #ff5f96; } #map-key .star { width: auto; height: auto; color: #e0a000; }
+@media (pointer: coarse) { #help { display: none; } #prompt { bottom: 30%; } }
+#prompt.tap { pointer-events: auto; padding: 0.6em 1.1em; }
+#p-key[hidden] { display: none; }
+@media (max-width: 760px) { #place { top: 25%; font-size: 1.35em; } }
+@media (max-width: 760px) { #daybar { width: 6.5em; } #status { min-width: 10.5em; } #goalchip { display: none; } #b-panel { grid-template-columns: 1fr; } #b-msg { min-height: 4.6em; } #b-cmd.many { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { #choices.center { right: 50%; transform: translateX(50%); bottom: 6%; } }
+/* iPhone（たて・よこ）：けしきが みえるように、ふだを ちいさく する */
+@media (max-width: 600px) and (orientation: portrait), (max-height: 480px) and (pointer: coarse) {
+  #status { left: 8px; top: 8px; min-width: 0; width: 8.4em; padding: 0.35em 0.6em 0.45em; gap: 0.15em; border-radius: 10px; font-size: 0.82em; background: rgba(255, 255, 255, 0.8); }
+  #status .name { gap: 0.4em; }
+  #status .name b { font-size: 1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #status .name span { white-space: nowrap; font-size: 0.78em; }
+  #status .bar { grid-template-columns: auto 1fr; gap: 0.5em; white-space: nowrap; }
+  #status .bar em, #status .bar.xp, body.touch #s-run { display: none; }
+  #clock { right: 8px; top: 8px; padding: 0.3em 0.6em; gap: 0.5em; border-radius: 10px; font-size: 0.82em; background: rgba(255, 255, 255, 0.8); }
+  #daybar { display: none; }
+  #tmenu, #mapbtn { top: 4.1em; right: 8px; padding: 0.35em 0.8em; font-size: 0.85em; }
+  body.touch #mapbtn { right: calc(8px + 6.9em); }
+  #place { top: 15%; }
+  #map-tabs { right: 6em; gap: 0.3em; }
+  #map-tabs button { padding: 0.5em 0.7em; font-size: 0.78em; border-width: 2px; }
+  #map-close { padding: 0.4em 0.9em; }
+}
+@media (max-width: 600px) and (orientation: portrait) and (pointer: coarse) { #prompt { bottom: max(30%, 254px); } }
+/* よこむきは まるい ボタンと かさならない ように、とけいの ひだりに ならべる */
+@media (max-height: 480px) and (pointer: coarse) {
+  #goalchip { display: none; }
+  #tmenu { top: 8px; right: calc(8px + 8.4em); }
+  body.touch #mapbtn { top: 8px; right: calc(8px + 15.3em); }
+  /* たかさが ないので、ボタンは 2だんに して ちいさく うすく */
+  #tbtn { right: 12px; bottom: 14px; grid-template-columns: repeat(4, 46px); gap: 8px; }
+  #tbtn button { height: 46px; border-width: 2px; font-size: 0.68em; background: rgba(27, 140, 242, 0.62); }
+  #tbtn button:first-child { grid-column: 2; }
+  #tbtn span { display: none; }
+  #stick { left: 16px; bottom: 14px; width: 96px; height: 96px; border-width: 2px; background: rgba(255, 255, 255, 0.2); }
+  #stick i { width: 40px; height: 40px; margin: -20px; background: rgba(255, 255, 255, 0.75); }
+}
+@media (prefers-reduced-motion: reduce) { .toast, .pop, #dialog .next { animation: none; } #slash.go { animation-duration: 0.01s; } }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0"></canvas>
+<div id="ui">
+  <div id="hud" hidden>
+    <div id="status" class="card">
+      <div class="name"><b id="s-name">ねこ</b><span id="s-lv">レベル 1</span></div>
+      <div class="bar"><span>きあい</span><i><b id="s-hp"></b></i><em id="s-hpn"></em></div>
+      <div class="bar hunger"><span>おなか</span><i><b id="s-hunger"></b></i><em id="s-hungern"></em></div>
+      <div class="bar xp"><span>けいけん</span><i><b id="s-xp"></b></i><em id="s-xpn"></em></div>
+      <button id="s-run" type="button" tabindex="-1" aria-pressed="false"><span>はしる</span><i></i><em id="s-runt">オフ</em></button>
+    </div>
+    <div id="clock" class="card"><div class="sky" id="c-sky"></div><div class="t"><small id="c-day">1にちめ</small><span id="c-time">あさ 6:30</span><div id="daybar"><i id="c-mark"></i></div></div></div>
+    <div id="goalchip" class="card" hidden><small>つぎに やること</small><span id="g-text"></span></div>
+    <button id="mapbtn" class="btn" type="button" tabindex="-1">ちず</button>
+    <div id="place"></div>
+    <div id="prompt" hidden><kbd id="p-key">E</kbd><span id="p-text"></span></div>
+    <div id="toasts"></div>
+    <div id="help">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>あるく</div>
+      <div><kbd>シフト</kbd>はしる オン／オフ　<kbd>スペース</kbd>ジャンプ</div>
+      <div><kbd>E</kbd>はなす・しらべる　<kbd>Q</kbd>にゃー</div>
+      <div><kbd>C</kbd>しのびあし　<kbd>Z</kbd>すわる　<kbd>V</kbd>ねこの め</div>
+      <div><kbd>タブ</kbd>メニュー　<kbd>M</kbd>ちず　マウスを ドラッグで みまわす</div>
+    </div>
+  </div>
+  <div id="battle" hidden>
+    <div id="b-me" class="card fighter"><div class="name"><b></b><span></span></div><div class="bar"><span>きあい</span><i><b></b></i><em></em></div><div class="bar sta"><span>スタミナ</span><i><b></b></i><em></em></div><div class="tags"></div></div>
+    <div id="b-foe" class="card fighter"><div class="name"><b></b><span></span></div><div class="bar"><span>きあい</span><i><b></b></i><em></em></div><div class="bar sta"><span>スタミナ</span><i><b></b></i><em></em></div><div class="tags"></div></div>
+    <div id="b-panel"><div id="b-msg"></div><div id="b-cmd"></div></div>
+  </div>
+  <div id="pops"></div>
+  <div id="dialog" hidden><div class="who"></div><p class="text"></p><div class="next">▼</div></div>
+  <div id="choices" hidden></div>
+  <div id="menu" hidden><div class="panel"><nav id="m-tabs"></nav><div class="body" id="m-body"></div><div class="foot"><span>← → で きりかえ</span><button class="btn" id="m-close">とじる</button></div></div></div>
+  <div id="map" hidden>
+    <canvas id="map-cv"></canvas>
+    <div id="map-tabs"></div><button id="map-close" class="btn" type="button">とじる</button>
+    <div id="map-zoom"><button id="map-in" type="button" aria-label="おおきく">＋</button><button id="map-out" type="button" aria-label="ちいさく">−</button></div>
+    <div id="map-foot"><div id="map-key"><span><i class="me"></i>じぶん</span><span><i class="cat"></i>あった ねこ</span><span><i class="star">★</i>みつけた ばしょ</span></div><button id="map-me" class="btn" type="button">じぶんの ところ</button></div>
+  </div>
+  <div id="touch" hidden>
+    <div id="stick"><i></i></div>
+    <button id="tmenu" class="btn">メニュー</button>
+    <div id="tbtn"><button data-b="meow">にゃー</button><button data-b="rest">すわる</button><button data-b="view">め</button><button data-t="sneak">しのび</button><button data-t="run">はしる</button><button data-b="act">しらべる</button><span></span><span></span><button data-h="jump">ジャンプ</button></div>
+  </div>
+  <div id="title" hidden>
+    <h1>ねこ<span>ライフ</span></h1>
+    <p class="lead">しらない まちに やってきた いっぴきの ねこ。<br>へいを あるき、やねに のぼり、だれと いきるかは じぶんで きめる。</p>
+    <div class="col"><button class="btn main" id="t-new">はじめから</button><button class="btn" id="t-load" hidden>つづきから</button></div>
+    <p id="t-note" hidden>この ページでは、とじると きろくが きえることが あります。<a href="https://mash0913t.github.io/nekolife/" target="_blank" rel="noopener">きろくが のこる ページで あそぶ</a></p>
+  </div>
+  <div id="make" hidden><div class="panel">
+    <h2>どんな ねこに する？</h2>
+    <div class="mk"><h3>オス・メス</h3><div class="chips" id="mk-sex"></div></div>
+    <div class="mk"><h3>けがら</h3><div class="chips" id="mk-coat"></div></div>
+    <div class="mk"><h3>たいけい</h3><div class="chips" id="mk-body"></div></div>
+    <div class="mk"><h3>かお</h3><div class="chips" id="mk-face"></div></div>
+    <div class="mk"><h3>こえ（おすと きける）</h3><div class="chips" id="mk-voice"></div></div>
+    <label>なまえ<input id="catname" maxlength="8" value="タマ" autocomplete="off"></label>
+    <div class="row"><button class="btn main" id="make-ok">この ねこで はじめる</button><button class="btn" id="mk-rand">おまかせ</button></div>
+  </div></div>
+  <div id="fade"><p></p></div>
+  <div id="slash"></div>
+  <div id="loading">よみこみちゅう…</div>
+</div>
+<script>
+// よみこみに しっぱいしたら、とまったままに せず わけを だす
+(function () {
+  var box = document.getElementById('loading');
+  window.__bootFail = function (t, e) {
+    if (box.hidden) return;
+    box.textContent = ''; var d = document.createElement('div'); d.style.cssText = 'padding:0 24px;text-align:center;line-height:1.9;letter-spacing:0.05em';
+    d.textContent = t; var s = document.createElement('div'); s.style.cssText = 'font-size:0.55em;opacity:0.85;word-break:break-all;margin:12px 0'; s.textContent = e ? String(e.message || e).slice(0, 200) : '';
+    var b = document.createElement('button'); b.className = 'btn main'; b.textContent = 'もういちど よみこむ'; b.style.fontSize = '0.8em'; b.onclick = function () { location.reload(); };
+    d.appendChild(s); d.appendChild(b); box.appendChild(d);
+  };
+  addEventListener('error', function (e) { var g = e.target; if (g && g.tagName === 'SCRIPT') window.__bootFail('ゲームの ファイルを よみこめませんでした', g.src); else if (!window.__game) window.__bootFail('よみこみの とちゅうで とまりました', e.message); }, true);
+  addEventListener('unhandledrejection', function (e) { if (!window.__game) window.__bootFail('よみこみの とちゅうで とまりました', e.reason); });
+  setTimeout(function () { if (!window.__booted) window.__bootFail('よみこみに じかんが かかっています', 'つうしんを たしかめて ください'); }, 45000);
+})();
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
