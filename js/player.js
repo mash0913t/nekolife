@@ -13,9 +13,33 @@ export class Mover {
   constructor(col) {
     this.col = col; this.pos = new THREE.Vector3(); this.yaw = 0; this.speed = 0; this.vy = 0;
     this.grounded = true; this.r = 0.13; this.h = 0.3; this.yawRate = 0; this.landV = 0; this.climb = null;
-    this.sup = null; this.coyote = 0; this.jumped = false; this.visY = 0; this.blocked = false; this.size = 1;
+    this.sup = null; this.coyote = 0; this.jumped = false; this.visY = 0; this.blocked = false; this.edge = false; this.size = 1;
   }
   place(x, y, z, yaw = this.yaw) { this.pos.set(x, y, z); this.yaw = yaw; this.visY = y; this.vy = 0; this.speed = 0; this.grounded = true; this.climb = null; }
+
+  // (x0, z0) から (x, z) まで、あるいて いけるか。あるいて のぼれない たかさ（0.22 より うえ）の ふちが あれば だめ
+  // すすむ むきの すこし さき（まえあしの ところ）まで みる。かいだんや さかは、すこしずつ たどるので とおれる
+  // いけるなら、ついた ところの じめんの たかさを this.walkY に いれる
+  walkable(x0, z0, x, z) {
+    const dx = x - x0, dz = z - z0, d = Math.hypot(dx, dz); if (d < 1e-6) { this.walkY = this.pos.y; return true; }
+    const n = Math.ceil(d / 0.05), a = (0.05 * this.size) / d; let y = this.pos.y;
+    for (let i = 1; i <= n + 2; i++) {
+      const t = i <= n ? i / n : 1 + a * (i - n), g = this.col.ground(x0 + dx * t, z0 + dz * t, y, 0.2, 0.06);
+      if (g < y - 0.22) return false; y = g; if (i === n) this.walkY = g;
+    }
+    return true;
+  }
+  // ふちから おちないように とめる（ふちに そっては うごける）。とめたら true
+  holdEdge(x0, z0, low) {
+    const p = this.pos, x = p.x, z = p.z;
+    // やねうらの すみなどで、いちどに そとへ おしだされて おちるのを ふせぐ
+    if (Math.hypot(x - x0, z - z0) > 0.35 && this.col.ground(x, z, p.y, 0.2, 0.06) < p.y - 0.22) { p.x = x0; p.z = z0; return true; }
+    if (low) return false;
+    if (this.walkable(x0, z0, x, z)) { p.y = this.walkY; return false; }
+    p.x = x; p.z = z0; if (Math.abs(x - x0) > 1e-5 && this.walkable(x0, z0, x, z0)) { p.y = this.walkY; return true; }
+    p.x = x0; p.z = z; if (Math.abs(z - z0) > 1e-5 && this.walkable(x0, z0, x0, z)) { p.y = this.walkY; return true; }
+    p.x = x0; p.z = z0; return true;
+  }
 
   step(dt, wx, wz, maxSpeed, o = {}) {
     const col = this.col, p = this.pos;
@@ -56,6 +80,10 @@ export class Mover {
     const hit = _hit.c ? _hit : _hit2.c ? _hit2 : null;
     this.blocked = !!hit;
     if (hit && this.grounded) { const into = -(fx * hit.nx + fz * hit.nz); if (into > 0.3) this.speed = Math.min(this.speed, lerp(maxSpeed, 0.6, into)); }
+
+    // ジャンプで のぼった ところからは、ジャンプしないと おりられない
+    this.edge = !!o.edge && this.grounded && this.holdEdge(x0, z0, o.edge === 'low');
+    if (this.edge) this.speed = Math.min(this.speed, Math.hypot(p.x - x0, p.z - z0) / Math.max(dt, 1e-4));
 
     if (!this.grounded) {
       // とびあがる とちゅうで ひさしの下に もぐりこまない（へりに そって上がり、よじのぼる）
@@ -133,7 +161,7 @@ export class Player {
 
   update(dt, inp, camYaw, env) {
     const m = this.m, b = inp ? inp.btn : {};
-    let wx = 0, wz = 0, max = 0, jump = false, jumpCut = false;
+    let wx = 0, wz = 0, max = 0, jump = false, jumpCut = false, edge = 'on';
     if (!this.lock && inp) {
       const mv = inp.move, mag = Math.min(1, Math.hypot(mv.x, mv.y));
       if (mag > 0.05) {
@@ -144,6 +172,7 @@ export class Player {
       const low = m.col.ceiling(m.pos.x, m.pos.z, m.pos.y + 0.1) - m.pos.y < 0.33;
       this.sneak = (b.sneak || low) && m.grounded;
       m.h = this.sneak ? 0.2 : 0.3;
+      edge = low && b.jump ? 'low' : 'on'; // あたまが つかえて とべない ところは、ジャンプを おしながら あるくと おりられる
       max = (this.sneak ? 0.75 : b.run ? 4.9 : 1.95) * (mag > 0.05 ? Math.max(0.35, mag) : 0);
       if (b.jumpHit) this.jumpBuf = 0.13;
       if (this.jumpBuf > 0) { this.jumpBuf -= dt; if ((m.grounded || m.coyote > 0) && !low) { jump = true; this.jumpBuf = 0; } }
@@ -153,7 +182,7 @@ export class Player {
       if (b.rest && m.grounded && mag <= 0.05) { this.pose = this.pose === 'stand' ? 'sit' : this.pose === 'sit' ? 'loaf' : 'stand'; this.idle = 0; }
       if (this.idle > 9 && this.pose === 'stand' && m.grounded) this.pose = 'sit';
     }
-    m.step(dt, wx, wz, max, { jump, jumpCut });
+    m.step(dt, wx, wz, max, { jump, jumpCut, edge });
     if (jump && this.onJump) this.onJump();
     if (m.grounded && !this.wasGrounded && this.onLand) this.onLand(m.landV);
     this.wasGrounded = m.grounded;

@@ -125,7 +125,7 @@ class Game {
   wait(sec) { return new Promise((r) => this.timers.push({ t: sec, fn: r })); }
   tween(dur, fn) { return new Promise((r) => this.tweens.push({ t: 0, dur, fn, r })); }
   screenPos(v) { _p.copy(v).project(this.camera); const r = this.canvas.getBoundingClientRect(); return { x: (_p.x * 0.5 + 0.5) * r.width, y: (-_p.y * 0.5 + 0.5) * r.height }; }
-  pushPlayer(nx, nz, pen) { const m = this.player.m; this.town.col.move(m.pos, m.r, m.h, nx * pen, nz * pen, 0.2, null); }
+  pushPlayer(nx, nz, pen) { const m = this.player.m, x = m.pos.x, z = m.pos.z; this.town.col.move(m.pos, m.r, m.h, nx * pen, nz * pen, 0.2, null); if (m.grounded) m.holdEdge(x, z); } // おされても ふちから おちない
   newDay() { this.state.day++; this.state.daily = {}; }
   addHours(h) { const st = this.state; st.clock += h; if (st.clock >= 24) { st.clock -= 24; this.newDay(); } }
   setFirstPerson(on) { this.rig.fp = on; this.env.catEye = on; this.player.cat.setGhost(on); if (on) { this.rig.yaw = this.player.m.yaw + Math.PI; this.rig.pitch = 0; } else this.rig.pitch = 0.2; }
@@ -257,7 +257,7 @@ class Game {
         add('あるく', 'W A S D', 'ひだりスティック'); add('みまわす', 'マウスを ドラッグ／やじるしキー', 'みぎスティック'); add('はしる／あるく（おすたびに きりかえ）', 'シフト', 'RT'); add('ジャンプ', 'スペース（ながおしで たかく）', 'A');
         add('はなす・しらべる', 'E', 'X'); add('にゃーと なく', 'Q', 'Y'); add('しのびあし', 'C', 'LT'); add('すわる・ふせる', 'Z', 'B'); add('ねこの めで みる', 'V', 'みぎスティックを おす'); add('ちず', 'M', 'セレクト'); add('メニュー', 'タブ', 'スタート'); add('カメラの きょり', 'マウスホイール', '');
         b.appendChild(tb);
-        b.appendChild(el('p', '', 'へりに まえあしが とどけば、よじのぼれます。しのびあしなら、くるまや えんがわの したにも もぐれます。')).style.opacity = '0.8';
+        b.appendChild(el('p', '', 'へりに まえあしが とどけば、よじのぼれます。おりる ときも ジャンプです。しのびあしなら、くるまや えんがわの したにも もぐれます。')).style.opacity = '0.8';
       } },
       { name: 'きろく', render: (b) => {
         const E = S.endings(); b.appendChild(el('h2', '', `エンディング　${S.endCount()} / ${ENDINGS.length}`));
@@ -326,6 +326,8 @@ class Game {
         this.regen += dt;
         if (this.regen > 5) { this.regen = 0; const max = statsFor(st.lv).maxHp; if (st.hunger > 25 && st.hp < max) st.hp++; else if (st.hunger <= 0 && st.hp > 5) st.hp--; }
         if (pl.m.grounded && pl.m.speed > 0.4) { this.stepT -= dt * pl.m.speed; if (this.stepT <= 0) { this.stepT = 0.6; this.audio.step(pl.m.speed > 3); } }
+        // はじめて ふちで とまった ときだけ おしえる
+        if (!st.flags.edgeTip) { this.edgeT = pl.m.edge ? (this.edgeT || 0) + dt : 0; if (this.edgeT > 0.7) { st.flags.edgeTip = 1; ui.toast('ふちからは、ジャンプで おりよう'); } }
         this.saveT -= dt; if (this.saveT <= 0) { this.saveT = 45; this.save(); }
       }
       if (!ui.menu) this.story.update(dt);
