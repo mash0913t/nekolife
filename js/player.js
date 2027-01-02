@@ -195,7 +195,8 @@ export class Player {
       if (this.idle > 9 && this.pose === 'stand' && m.grounded) this.pose = 'sit';
     }
     // そらとびの じゅつ：くうちゅうで もういちど ジャンプ
-    if (this.fly && (!this.canFly || this.lock || m.frozen || !inp)) this.stopFly();
+    // hover：メニューや、くうちゅうで はじまった おはなしの あいだは、おちないで そのばに うかぶ
+    if (this.fly && (!this.canFly || m.frozen || ((this.lock || !inp) && !this.hover))) this.stopFly();
     if (this.canFly && !this.fly && !this.lock && inp && b.jumpHit && !m.grounded && !m.climb && !jump && m.coyote <= 0) { this.fly = true; this.jumpBuf = 0; m.vy = 2.4; if (this.onFly) this.onFly(true); }
     if (this.fly) { m.fly(dt, wx, wz, (b.run ? 9 : 4) * Math.min(1, Math.hypot(wx, wz)), b.jump ? 1 : b.sneak ? -1 : 0, this.air, this.airO); if (m.grounded) { this.fly = false; if (this.onFly) this.onFly(false); } }
     else m.step(dt, wx, wz, max, { jump, jumpCut, edge });

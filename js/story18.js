@@ -82,8 +82,8 @@ export const WingFolk = {
   oniTick(dt) {
     const g = this.g, q = this.oni, h = q.h, o = this.origin, p = g.player.pos, last = q.t; q.t -= dt; q.go = Math.min(1, q.go + dt * 0.9); q.cd -= dt; q.a += (dt * (q.cd > 0 ? 9 : 5.2 + q.n * 0.5)) / 15;
     const e = q.go, P = this.P().sorane, x = o.x + ONI[0] + Math.cos(q.a) * ONI[3], z = o.z + ONI[2] + Math.sin(q.a) * ONI[4], y = ONI[1] + Math.sin(q.a * 2.6) * 1.3, hp = h.pos; hp.set(P.x + (x - P.x) * e, P.y + (y - P.y) * e, P.z + (z - P.z) * e); h.yaw = Math.atan2(-Math.sin(q.a) * ONI[3], Math.cos(q.a) * ONI[4]); h.group.rotation.x = 0.5 * e;
-    if (q.cd <= 0 && Math.hypot(p.x - hp.x, p.z - hp.z, p.y - hp.y - 0.45) < 1.25) { q.n++; q.cd = 1.6; h.jiggle(2); g.audio.human(2); g.audio.tone(700 + q.n * 180, 0.16, { to: 1100 + q.n * 180, vol: 0.1 }); g.ui.toast(`タッチ！（${q.n}/3）`, 'love'); if (q.n >= 3) { this.run(() => this.oniWin(true)); return; } }
-    for (const k of [30, 10]) if (last > k && q.t <= k) g.ui.toast(`のこり ${k}びょう`); if (q.t <= 0) this.run(() => this.oniWin(false));
+    if (q.cd <= 0 && Math.hypot(p.x - hp.x, p.z - hp.z, p.y - hp.y - 0.45) < 1.25) { q.n++; q.cd = 1.6; h.jiggle(2); g.audio.human(2); g.audio.tone(700 + q.n * 180, 0.16, { to: 1100 + q.n * 180, vol: 0.1 }); g.ui.toast(`タッチ！（${q.n}/3）`, 'love'); if (q.n >= 3) { this.run(() => this.oniWin(true), true); return; } }
+    for (const k of [30, 10]) if (last > k && q.t <= k) g.ui.toast(`のこり ${k}びょう`); if (q.t <= 0) this.run(() => this.oniWin(false), true);
   },
   async oniWin(ok) {
     const st = this.st; if (!ok) { await this.say('ソラネ', 'じかんぎれ〜！ わたしの かち！\nまた あそぼうね！'); this.oniEnd(); this.xp(12); return; }

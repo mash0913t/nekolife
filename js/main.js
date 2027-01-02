@@ -24,7 +24,7 @@ import { showNews, seenNews } from './news.js';
 const SAVE_KEY = 'neko-no-machi-v1';
 const HOUR = 32; // ゲームの 1じかん ＝ 32びょう（1日 ＝ 13分ほど）
 const START = [0.6, 0.02, 37.2, Math.PI];
-const newState = () => ({ v: 1, name: 'タマ', coat: 'saba', sex: 'm', body: 'normal', face: 'pacchiri', voice: 'suzu', pos: START.slice(), clock: 6.5, day: 1, hp: 30, hunger: 70, lv: 1, xp: 0, home: null, mate: null, follower: null, rel: {}, aff: { tome: 0, sora: 0, gen: 0, eki: 0, hama: 0 }, flags: {}, daily: {}, spots: {}, items: { fish: 0, teaser: 0, matatabi: 0, kai: 0 }, wins: {}, endings: {}, kids: [], nest: null, walk: false, boss: 0, aura: true, marks: {}, kings: {}, cspots: {}, work: {}, photo: '', wear: {}, royal: {}, sky: { stars: {} } });
+const newState = () => ({ v: 1, name: 'タマ', coat: 'saba', sex: 'm', body: 'normal', face: 'pacchiri', voice: 'suzu', pos: START.slice(), clock: 6.5, day: 1, hp: 30, hunger: 70, lv: 1, xp: 0, home: null, mate: null, follower: null, rel: {}, aff: { tome: 0, sora: 0, gen: 0, eki: 0, hama: 0 }, flags: { himeSplit: 1 }, daily: {}, spots: {}, items: { fish: 0, teaser: 0, matatabi: 0, kai: 0 }, wins: {}, endings: {}, kids: [], nest: null, walk: false, boss: 0, aura: true, marks: {}, kings: {}, cspots: {}, work: {}, photo: '', wear: {}, royal: {}, sky: { stars: {} } });
 const _p = new THREE.Vector3();
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -85,7 +85,7 @@ class Game {
   // あそんでいる とちゅうで 見た目を かえる
   async changeLook() {
     const st = this.state, pl = this.player;
-    if (this.mode !== 'play' || this.story.busy || !pl.m.grounded) return;
+    if (this.mode !== 'play' || this.story.busy) return; if (!pl.m.grounded) { this.ui.toast('じめんに おりてからに しよう'); return; }
     this.setFirstPerson(false); this.mode = 'make'; this.ui.hud(false);
     const r = await this.chooseLook();
     Object.assign(st, r); pl.cat.setCollar(COLLAR[st.home] || null); pl.pose = 'stand';
@@ -121,7 +121,7 @@ class Game {
     this.rig.cine = null; this.setFirstPerson(false); this.rig.snap(pl);
     this.mode = 'play'; ui.hud(true);
     for (const c of this.npcs.all()) { if (c.mode === 'follow') c.mode = 'idle'; c.setAnchor(''); }
-    this.rides.end(); pl.fly = false; pl.m.frozen = false; this.cityOn = undefined; this.story.setArea(areaAt(st.pos[0], st.pos[2])); this.story.zone = ''; this.story.defineNest(); this.story.schedule(true); this.story.routeBegin();
+    this.rides.end(); pl.stopFly(); pl.m.frozen = false; this.cityOn = undefined; this.story.setArea(areaAt(st.pos[0], st.pos[2])); this.story.zone = ''; this.story.defineNest(); this.story.schedule(true); this.story.routeBegin();
     if (st.follower && this.npcs.cats[st.follower]) { const c = this.npcs.cats[st.follower]; c.place(st.pos[0] - Math.sin(st.pos[3]) * 0.5, st.pos[1], st.pos[2] - Math.cos(st.pos[3]) * 0.5, st.pos[3]); c.follow(true); }
     if (isNew) seenNews(); if (isNew) this.story.run(() => this.story.intro());
     else { ui.fade(false); ui.toast(`${st.day}にちめ。おかえり、${st.name}`, 'good'); this.story.run(() => showNews(this)); }
@@ -173,6 +173,10 @@ class Game {
     const b = newState(), n = Object.assign(b, s, { aff: Object.assign(b.aff, s.aff), items: Object.assign(b.items, s.items) }), f = n.flags;
     // まえの セーブ：べつの ひとと おなじ なまえの しるしを つかっていたので、あたらしい しるしに うつす
     if (f.obaaMet && n.aff.shimaobaa > 0) f.shimaobaaMet = 1; if (f.soraMet && n.aff.kodomoA > 0) f.kodomoAMet = 1;
+    // まえの セーブ：ぶとうじまの ヒメが、ひかりまちの ヒメと おなじ しるしを つかって いた
+    const ar = n.arena && n.arena.run, sw = (a) => a.map((k) => (k === 'hime' ? 'himeA' : k)); if (ar && !ar.rows[0].includes('himeA')) { ar.foes = sw(ar.foes); ar.rows = ar.rows.map(sw); }
+    if (f.arenaIn && f.met_hime && !f.himeSplit) { f.met_himeA = 1; n.rel.himeA = n.rel.hime; if (n.wins.hime) { n.wins.himeA = n.wins.hime; delete n.wins.hime; } if (!f.eastDone) { delete f.met_hime; delete n.rel.hime; } if (n.follower === 'hime' && areaAt(n.pos[0], n.pos[2]) === 'arena') n.follower = 'himeA'; }
+    f.himeSplit = 1;
     return n;
   }
   loadSave() {
@@ -310,7 +314,7 @@ class Game {
     ];
     ui.openMenu(tabs, start);
   }
-  async restart() { this.mode = 'title'; this.ui.hud(false); await this.ui.fade(true); this.timers.length = 0; this.tweens.length = 0; this.state = newState(); this.story.busy = false; this.story.setCity(false); this.ui.fade(false); this.boot(null); }
+  async restart() { this.mode = 'title'; this.player.stopFly(); this.ui.hud(false); await this.ui.fade(true); this.timers.length = 0; this.tweens.length = 0; this.state = newState(); this.story.busy = false; this.story.setCity(false); this.ui.fade(false); this.boot(null); }
 
   // ---- まいフレーム ----
   tick(dt) {
@@ -346,7 +350,7 @@ class Game {
       const ctl = free && !ui.menu;
       if (ctl && btn.runHit) { inp.runOn = !inp.runOn; if (inp.runOn) inp.virt.down.delete('sneak'); } // しのびあしの ままだと はしれないので とく
       btn.run = inp.runOn && st.hunger > 0; ui.runState(inp.runOn, inp.virt.down.has('sneak'));
-      pl.canFly = !!(st.flags && st.flags.fly) && !this.rides.on; pl.air = AIR[this.area || 'town']; pl.airO = this.story.origin; pl.update(dt, ctl ? inp : null, this.rig.yaw, this.env);
+      pl.canFly = !!(st.flags && st.flags.fly) && !this.rides.on; pl.air = AIR[this.area || 'town']; pl.airO = this.story.origin; pl.hover = this.mode === 'play' && (!this.story.busy || this.story.inAir); pl.update(dt, ctl ? inp : null, this.rig.yaw, this.env);
       this.npcs.update(dt, this);
       if (this.auraFx && !ui.menu) this.auraFx.update(dt, this.camera);
       if (this.mode === 'play') for (const c of this.npcs.all()) {

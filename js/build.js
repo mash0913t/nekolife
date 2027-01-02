@@ -61,7 +61,7 @@ const turnBox = (q, x, z, r) => { const c = [1, 0, -1, 0][r], s = [0, 1, 0, -1][
 
 export const Builder = {
   throneY() { return 0.63; },
-  buildSet(a) { if (a === 'island' && this.st.kingdom) this.rebuild(); },
+  buildSet(a) { if (a === 'island' && (this.st.kingdom || this.bGroup)) this.rebuild(); },
   kitOf(k) { this.kits = this.kits || {}; return this.kits[k] || (this.kits[k] = this.g.town.kit(IT[k].f)); },
   // おいた ものを ぜんぶ つくりなおす
   rebuild() {

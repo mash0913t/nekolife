@@ -61,7 +61,7 @@ export const TripStory = {
       { p: P.cafeNap, r: 0.8, label: 'クッションで ねる', show: here, fn: () => this.sleep('クッション') },
       { p: { x: CITY.x + 26.5, y: 3.39, z: CITY.z - 20.6 }, r: 0.8, label: 'やねの クッションで ねる', show: here, fn: () => this.sleep('クッション') },
       { p: P.fountain, r: 3.4, label: 'みずを のむ', show: here, fn: () => this.evDrink() },
-      ...this.objs5(), ...this.objs6(), ...this.objs7(), ...this.objs8(), ...this.objs9(), ...this.objs10(), ...this.objs11(), ...this.objsN(),
+      ...this.objs5(), ...this.objs6(), ...this.objs7(), ...this.objs8(), ...this.objs9(), ...this.objs10(), ...this.objs11(),
     ];
   },
 
@@ -225,7 +225,7 @@ export const TripStory = {
     if (id === 'kohaku' && !f.kohakuHome) return this.kohakuTalk(c);
     if (c.skipN) return null; if (c.def.area) return this.talkN(c); if (c.def.island && f.crowned && !this.st.daily['kg_' + id]) return this.kingGreet(c);
     if (c.def.sky) return this.talk12(c);
-    if (c.def.city && !f['met_' + id]) return this.evMeetCity(c);
+    if (['jazz', 'coco', 'ginji'].includes(id) && !f['met_' + id]) return this.evMeetCity(c);
     if (id === 'jazz' && this.night && !this.st.daily.jazz) return this.evJazz(c);
     return this.talk5(c) || this.talk7(c) || this.talk8(c) || this.talk9(c) || this.talk10(c) || this.talk11(c);
   },

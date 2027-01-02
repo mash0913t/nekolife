@@ -140,9 +140,10 @@ export class Story {
   }
   currentGoal() { const G = this.goals(), st = this.st, on = [...(st.flags.kohakuMet && st.flags.fueDone ? G.lost : []), ...(st.flags.heirPick ? G.heir : []), ...(st.nest && !st.flags.kidsGrown ? G.family : []), ...(st.flags.bossRoute ? G.boss : [])], m = [...(this.g.cityOn && !(st.flags.kohakuMet && G.lost.some((x) => !x[1])) ? G.trip : []), ...(this.g.cityOn ? G.lost : []), ...G.main, ...on, ...G.port, ...G.boss, ...G.trip, ...G.lost, ...G.family, ...G.heir, ...G.friends, ...G.opt].find((x) => !x[1]); return m ? m[0] : 'きままに まちで くらす'; }
 
-  async run(fn) {
+  // air：とんで いる ときに はじまる おはなし（おわるまで、そのばに うかんで まつ）
+  async run(fn, air) {
     if (this.busy) return;
-    const g = this.g; this.busy = true; g.player.lock = true; g.ui.prompt(null);
+    const g = this.g; this.busy = true; this.inAir = !!air; g.player.lock = true; g.ui.prompt(null);
     try { await fn(); } catch (e) { console.error(e); this.recover(); }
     g.player.lock = false; g.player.lookAt = null; this.regroup(); this.busy = false; g.save();
   }
@@ -169,12 +170,14 @@ export class Story {
   target() {
     const g = this.g, p = g.player.pos;
     const near = (o) => (!o.show || o.show()) && Math.hypot(o.p.x - p.x, o.p.z - p.z) < o.r && Math.abs((o.p.y || 0) - p.y) < (o.dy || 0.9);
-    for (const o of this.objs) if (o.first && near(o)) return o;
+    // あとから つくる ばしょ（ぶとうじま・ゆきやま・くもの くに・おうこく）の ぶんは、いる ところで かわるので まいかい きく
+    const objs = [...this.objs, ...this.objsN()];
+    for (const o of objs) if (o.first && near(o)) return o;
     const n = g.npcs.nearest(p, 1.5);
     // ものの ほうが ちかければ、そちらを さきに（まだ わざを おそわっていない たかい ところの ねこは、ねこが さき）
-    if (n && !(n.obj.def && n.obj.def.sky && !this.st.flags['sp_' + n.obj.id])) for (const o of this.objs) if (near(o) && Math.hypot(o.p.x - p.x, o.p.z - p.z) < n.d) return o;
+    if (n && !(n.obj.def && n.obj.def.sky && !this.st.flags['sp_' + n.obj.id])) for (const o of objs) if (near(o) && Math.hypot(o.p.x - p.x, o.p.z - p.z) < n.d) return o;
     if (n) return { label: n.kind === 'cat' ? `${n.name}に はなしかける` : `${n.name}に ちかよる`, fn: () => (n.kind === 'cat' ? this.talkCat(n.obj) : this.talkHuman(n.obj)) };
-    for (const o of this.objs) if (near(o)) return o;
+    for (const o of objs) if (near(o)) return o;
     return null;
   }
 

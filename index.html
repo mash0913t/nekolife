@@ -233,6 +233,13 @@ body.touch #mapbtn { right: calc(16px + 7.4em); }
   .fighter { top: 8px; padding: 0.35em 0.7em; width: min(36%, 17em); }
 }
 @media (max-width: 760px) { #choices.center { right: 50%; transform: translateX(50%); bottom: 6%; } }
+/* よこむきの スマホ：えらぶ ものが おおくても、うえに はみださない ように する */
+@media (max-height: 480px) {
+  #choices { gap: 0.3em 0.45em; max-height: calc(96vh - 9.2em); max-height: calc(96dvh - 9.2em); overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; z-index: 3; }
+  #choices.center { bottom: 4%; max-height: 92vh; max-height: 92dvh; }
+  #choices .opt { padding-top: 0.32em; padding-bottom: 0.32em; line-height: 1.3; }
+  #choices:has(.opt:nth-of-type(5)) { display: grid; grid-template-columns: 1fr 1fr; width: min(33em, 92vw); } #choices:has(.opt:nth-of-type(5)) h3 { grid-column: 1 / -1; }
+}
 /* iPhone（たて・よこ）：けしきが みえるように、ふだを ちいさく する */
 @media (max-width: 600px) and (orientation: portrait), (max-height: 480px) and (pointer: coarse) {
   #status { left: 8px; top: 8px; min-width: 0; width: 8.4em; padding: 0.35em 0.6em 0.45em; gap: 0.15em; border-radius: 10px; font-size: 0.82em; background: rgba(255, 255, 255, 0.8); }
@@ -289,6 +296,7 @@ body.touch #mapbtn { right: calc(16px + 7.4em); }
 .bld-list { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(34em, 94vw); max-height: 80vh; max-height: 80dvh; overflow: auto; } .bld-list[hidden] { display: none; } .bld-list h3 { margin: 0.5em 0 0.25em; font-size: 0.95em; } .bld-g { display: flex; flex-wrap: wrap; gap: 0.35em; margin-bottom: 0.5em; } .bld-g .btn { font-size: 0.86em; padding: 0.5em 0.8em; } .bld-g .btn.sel { outline: 3px solid #ffb52e; }
 .news { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(20, 50, 100, 0.35); pointer-events: auto; z-index: 40; } .news-c { width: min(32em, 92vw); max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column; padding: 1.1em 1.2em; background: #fff; text-align: center; }
 .news-c h2 { margin: 0 0 0.4em; font-family: var(--f-title); font-size: 1.3em; } .news-b { overflow: auto; text-align: left; margin-bottom: 0.8em; } .news-d { margin: 0; font-size: 0.78em; opacity: 0.7; } .news-b h3 { margin: 0.1em 0 0.6em; font-size: 1.05em; } .news-i { border-left: 5px solid #ffb52e; padding: 0.1em 0 0.1em 0.7em; margin-bottom: 0.75em; } .news-i b { display: block; } .news-i span { font-size: 0.88em; line-height: 1.55; }
+@media (max-width: 480px) { .bld-pad { bottom: 122px; } }
 @media (max-height: 480px) { .bld-pad { bottom: 12px; grid-template-columns: repeat(3, 40px); } .bld-pad .btn { width: 40px; height: 40px; } .bld-bar { left: 150px; } .mini { padding: 0.6em 0.9em; } .mini-keys { grid-template-columns: repeat(3, 3.2em); } .mini-keys button { height: 2.3em; } .bk { height: 66vh; } .bk-n { font-size: 8px; } .bracket { padding: 0.3em 0.6em; } }
 @media (prefers-reduced-motion: reduce) { .toast, .pop, .cutin, #dialog .next { animation: none; } #slash.go { animation-duration: 0.01s; } }
 </style>
