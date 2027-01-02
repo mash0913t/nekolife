@@ -36,7 +36,7 @@
 html, body { height: 100%; margin: 0; background: var(--ai); color: var(--washi); font-family: var(--f-body); font-weight: 700; overflow: hidden; -webkit-user-select: none; user-select: none; touch-action: none; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 #ui { position: absolute; inset: 0; pointer-events: none; font-size: clamp(14px, 1.9vmin, 19px); }
-#ui > * { pointer-events: none; }
+/* #ui の none は なかみに ひきつがれる。「#ui > *」で none を かくと、.news や .mini の auto より つよくなって おせなくなるので かかない */
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; cursor: pointer; }
 
