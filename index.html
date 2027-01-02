@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>ねこライフ</title>
+<meta name="neko-ver" content="180cbb7">
 <meta name="description" content="猫になって、小さな海辺の町でくらす3Dゲーム。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -379,6 +380,25 @@ body.touch #mapbtn { right: calc(16px + 7.4em); }
   addEventListener('error', function (e) { var g = e.target; if (g && g.tagName === 'SCRIPT') window.__bootFail('ゲームの ファイルを よみこめませんでした', g.src); else if (!window.__game) window.__bootFail('よみこみの とちゅうで とまりました', e.message); }, true);
   addEventListener('unhandledrejection', function (e) { if (!window.__game) window.__bootFail('よみこみの とちゅうで とまりました', e.reason); });
   setTimeout(function () { if (!window.__booted) window.__bootFail('よみこみに じかんが かかっています', 'つうしんを たしかめて ください'); }, 45000);
+})();
+</script>
+<script>
+// あたらしい ばんが でていたら、じどうで いれかえる（ブラウザや ホームがめんの アプリに まえの ばんが のこるため）
+// ばんごうは ツール/公開.sh が いれる。version.txt：1ぎょうめ＝ばんごう、あとは ファイルの なまえ。てもと（dev）では うごかない
+(function () {
+  var me = document.querySelector('meta[name="neko-ver"]').content, busy = false, KEY = 'neko-upd'; if (me === 'dev' || !window.fetch || !window.Promise) return;
+  function look() {
+    if (busy) return; busy = true;
+    fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var L = t.trim().split('\n'), v = L.shift(), tried = ''; if (!/^[0-9a-f]{7,40}$/.test(v) || v === me) return;
+      try { tried = sessionStorage.getItem(KEY); } catch (e) { return; } if (tried === v) return; // おなじ ばんで なんども よみなおさない
+      return Promise.all([location.href.split('#')[0], './', 'index.html'].concat(L).map(function (u) { return fetch(u, { cache: 'reload' }).then(function (r) { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }); })).then(function () {
+        sessionStorage.setItem(KEY, v); var g = window.__game;
+        if (!g || g.mode === 'title') location.reload(); else g.ui.toast('あたらしい ばんが あります。いちど とじて ひらきなおしてね');
+      });
+    }).catch(function () { /* つうしんが ないときは そのまま あそぶ */ }).then(function () { busy = false; });
+  }
+  look(); document.addEventListener('visibilitychange', function () { if (!document.hidden) look(); });
 })();
 </script>
 <script type="module" src="js/main.js"></script>
