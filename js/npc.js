@@ -5,6 +5,7 @@ import { Mover } from './player.js';
 import { clamp, damp, angDiff, rand, pick } from './util.js';
 import { CITY, ISLAND } from './areas.js';
 import { wear } from './wear.js';
+import { catWings, humanWings, halo } from './wings.js';
 
 // ---- ねこ の とうじょう人物 ----
 // like: すきな おくりもの／romance: カップルに なれる
@@ -141,6 +142,7 @@ export class NpcCat {
     this.id = id; this.name = def.name; this.game = game;
     this.cat = new Cat(def.coat, { seed: def.seed, scale: def.scale || 1, low: true, body: def.body, face: def.face, sex: def.sex, kind: def.kind });
     if (def.wear) wear(this.cat, def.wear, { color: def.wc });
+    if (def.wings) catWings(this.cat, def.wings, def.wingS);
     if (def.collar) this.cat.setCollar(def.collar);
     this.m = new Mover(game.town.col); this.m.size = def.scale || 1;
     this.active = false; this.mode = 'idle'; this.pose = 'sit'; this.t = rand(1, 5); this.anchor = null; this.anchorKey = '';
@@ -221,12 +223,14 @@ export class NpcCat {
     this.cat.group.position.set(m.pos.x, m.visY + (this.yOff || 0), m.pos.z); this.cat.group.rotation.y = m.yaw;
     if (this.lookAt) { const lx = this.lookAt.x - m.pos.x, lz = this.lookAt.z - m.pos.z; lookYaw = angDiff(m.yaw, Math.atan2(lx, lz)); lookPitch = 0; }
     if (vis) this.cat.update(dt, { speed: m.speed, vy: m.vy, grounded: m.grounded, yawRate: m.yawRate, landV: m.landV, pose: this.forcePose || pose, lookYaw, lookPitch, tail: this.tail, night });
+    if (vis && this.cat.wings) this.cat.wings.update(dt, this.yOff > 0.04 || !m.grounded);
   }
 }
 
 // ---- ぷるぷるの にんげん ----
 const SPH = new THREE.SphereGeometry(1, 18, 12);
 const HALF = new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
+const SKIRT = new THREE.CylinderGeometry(0.15, 0.25, 0.3, 20, 1); // ワンピースの すそ
 const _mats = new Map();
 const jelly = (c) => { let m = _mats.get(c); if (!m) { m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.38, metalness: 0 }); _mats.set(c, m); } return m; };
 function part(parent, geo, color, x, y, z, sx, sy, sz) {
@@ -305,6 +309,7 @@ export class Human {
     }
     const body = (this.body = new THREE.Group()); body.position.y = 0.3; wob.add(body);
     part(body, SPH, def.body, 0, 0.25, 0, 0.2 * w, 0.27, 0.165 * w);
+    if (def.dress) part(body, SKIRT, def.dress, 0, 0.06, 0, w, 1, 0.9 * w);
     if (def.apron) part(body, SPH, def.apron, 0, 0.19, 0.035, 0.172 * w, 0.2, 0.15 * w);
     this.arms = [];
     for (const sd of [1, -1]) {
@@ -320,6 +325,7 @@ export class Human {
     else { const hr = part(head, HALF, def.hair, 0, 0.2, -0.012, 0.214); hr.rotation.x = -0.32; }
     if (def.bun) part(head, SPH, def.hair, 0, 0.4, -0.07, 0.075);
     if (def.band) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.022, 6, 20), jelly(def.band)); b.rotation.x = Math.PI / 2 - 0.12; b.position.set(0, 0.275, 0); b.castShadow = true; head.add(b); }
+    if (def.wings) humanWings(this, def.wings, def.wingS); if (def.halo) halo(head);
     this.tx = 0; this.tz = 0; this.vx = 0; this.vz = 0; this.sq = 0; this.vs = 0; this.hx = 0; this.hz = 0;
     this.phase = Math.random() * 6; this.jig = rand(2, 6); this.speed = 0; this.yaw = 0; this.sit = false; this.active = false; this.wave = 0; this.r = 0.22 * s * 1.24;
     this.path = null; this.pi = 0; this.pause = 0; this.lookAt = null; this.bumpCd = 0; this.dist = 99;
@@ -384,6 +390,7 @@ export class Human {
       if (this.hold && i === 0) { ax = -1.3; az = 0.1; }
       a.rotation.x = damp(a.rotation.x, ax, 12, dt); a.rotation.z = damp(a.rotation.z, az, 12, dt);
     }
+    if (this.wings) this.wings.update(dt, this.group.rotation.x > 0.1, 0.8);
     if (this.wave > 0) this.wave -= dt;
     if (this.nod) this.nod = damp(this.nod, 0, 5, dt);
   }

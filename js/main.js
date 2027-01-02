@@ -141,7 +141,7 @@ class Game {
   // じぶんの おうかん・マント・ベルト（st.wear で オン・オフ）。みためを かえたら つけなおす
   myWear() {
     const st = this.state, c = this.player.cat, w = st.wear || {}, f = st.flags || {}, on = this.mode !== 'title' && this.mode !== 'make' && !c.ghost, L = [];
-    if (on && f.crowned && w.crown) L.push(['crown']); if (on && (f.crowned || f.champ) && w.cape) L.push(['cape', w.cape]); if (on && f.champ && w.belt) L.push(['belt']);
+    if (on && f.crowned && w.crown) L.push(['crown']); if (on && (f.crowned || f.champ) && w.cape) L.push(['cape', w.cape]); if (on && f.champ && w.belt) L.push(['belt']); if (on && f.gotWings && w.wings) L.push(['wings']);
     const key = L.join('|'); if (this.wearKey === key && this.wearCat === c) return;
     this.wearKey = key; if (this.wearCat === c) for (const x of this.wears || []) x.dispose(); this.wearCat = c; this.wears = L.map(([k, color]) => wear(c, k, { color }));
   }
@@ -376,7 +376,7 @@ class Game {
     this.live.update(dt); this.rides.update(dt); if (this.away === 'snow') this.story.snowTick(dt); if (this.story.mini) this.story.mini.tick(dt);
     // えんしゅつの あいだは、「ねこの め」でも じぶんの からだを うつす
     const ghost = this.rig.fp && !this.rig.cine; if (!!pl.cat.ghost !== ghost) pl.cat.setGhost(ghost);
-    this.myAura(dt); this.myWear();
+    this.myAura(dt); this.myWear(); { const pl = this.player, w = pl.cat.wings; if (w && !ui.menu) w.update(dt, pl.fly || !pl.m.grounded, pl.fly && pl.m.speed > 4.5 ? 1.5 : 1); } if (!ui.menu) this.story.wingTick(dt);
     if (this.map.on) this.map.draw(dt);
     if (!this.map.ready) this.renderer.render(this.scene, this.camera); // ちずで かくれている あいだは やすむ
   }

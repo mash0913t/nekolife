@@ -22,6 +22,7 @@ import { Builder } from './build.js';
 import { Arena } from './story15.js';
 import { SnowLife } from './story16.js';
 import { SkyLand } from './story17.js';
+import { WingFolk } from './story18.js';
 export { CITY_CATS };
 
 export const ITEMS = { fish: 'さかな', teaser: 'ねこじゃらし', matatabi: 'またたび', kai: 'さくらがい' };
@@ -733,4 +734,4 @@ export class Story {
     st.flags.intro = true;
   }
 }
-Object.assign(Story.prototype, PortStory, RouteStory, TripStory, CityLife, HomeLife, MorningRain, IslandLife, Outskirts, WestHill, CityEast, SkyCats, LegendMike, MiniGames, Away, Kingdom, Builder, Arena, SnowLife, SkyLand);
+Object.assign(Story.prototype, PortStory, RouteStory, TripStory, CityLife, HomeLife, MorningRain, IslandLife, Outskirts, WestHill, CityEast, SkyCats, LegendMike, MiniGames, Away, Kingdom, Builder, Arena, SnowLife, SkyLand, WingFolk);

@@ -4,6 +4,7 @@ import * as THREE from './three.js';
 import { STARS, RINGS } from './cloud.js';
 import { rgb } from './geom.js';
 import { pick } from './util.js';
+import { ofArea } from './cast2.js';
 
 const nStar = (st) => Object.keys((st.sky && st.sky.stars) || {}).length;
 // にじの はし：(0, 0.1, 11) → (0, 8, -32)
@@ -34,8 +35,8 @@ export const SkyLand = {
   },
   async evCatch() { const g = this.g, P = this.P().cArrive, s = this.safe || [P.x, P.y, P.z]; await g.ui.fade(true, 'ぽふん。'); g.player.stopFly(); this.bring(s[0], s[1], s[2], g.player.m.yaw); await g.wait(0.2); await g.ui.fade(false); g.ui.toast(pick(['ちいさな くもが うけとめて くれた', 'くもが「あぶないよぉ」と いった きが した']), 'good'); },
 
-  cloudUpdate() {
-    const g = this.g, st = this.st, f = st.flags, pl = g.player, m = pl.m, p = pl.pos, o = this.origin; if (p.y < -16) { this.run(() => this.evCatch()); return; }
+  cloudUpdate(dt) {
+    const g = this.g, st = this.st, f = st.flags, pl = g.player, m = pl.m, p = pl.pos, o = this.origin; if (p.y < -16) { this.run(() => this.evCatch()); return; } if (this.oni) this.oniTick(dt);
     if (m.grounded && m.sup && m.sup.tag === 'boing' && !pl.fly) { m.vy = 11.5; m.grounded = false; m.coyote = 0; m.jumped = false; g.audio.tone(260, 0.3, { to: 780, vol: 0.12 }); this.boing = (this.boing || 0) + 1; if (this.boing === 3 && !st.daily.c_boing) { st.daily.c_boing = 1; g.ui.toast('3かい つづけて ぽよーん！', 'love'); this.xp(30); f.c_boing = 1; } } else if (m.grounded) this.boing = 0;
     this.starG.children.forEach((s, i) => { if (!s.visible) return; s.rotation.y += 0.03; const q = STARS[i]; if (Math.hypot(p.x - o.x - q[0], p.z - o.z - q[2], (p.y - q[1]) * 0.8) < 0.95) { s.visible = false; st.sky.stars[i] = 1; const n = nStar(st); g.audio.chime('spot'); g.ui.toast(`ほしの かけら（${n}/7）`, 'love'); this.xp(20); if (n === 7) this.run(() => this.evBridge()); } });
   },
@@ -46,12 +47,12 @@ export const SkyLand = {
   objsCloud() {
     const g = this.g, st = this.st; if (g.away !== 'cloud') return []; const P = this.P(), A = { area: 'cloud' }, D = (...a) => this.day1(...a), o = [
       { p: P.cTaxi, r: 2, dy: 1, label: 'くもの タクシーで まちへ おりる', show: () => !this.course, fn: () => this.evTaxi() }, { p: P.cNap, r: 1.2, label: 'ももいろの くもで ねる', show: () => true, fn: () => this.sleep('ももいろの くも') },
-      { p: this.at(10, 0, 15), r: 2, label: 'かぜの わっか レース', show: () => !this.course && !st.daily.c_ring, fn: () => this.evRings() }, { p: P.cBridge, r: 1.8, label: 'こわれた はしを しらべる', show: () => !st.flags.skyBridge, fn: () => this.say('', `にじの はしが、とちゅうで きえて いる。\n「ほしの かけら 7つ」と ほって ある。（いま ${nStar(st)}つ）`) } ];
+      { p: this.at(10, 0, 15), r: 2, label: 'かぜの わっか レース', show: () => !this.course && !this.oni && !st.daily.c_ring, fn: () => this.evRings() }, { p: P.cBridge, r: 1.8, label: 'こわれた はしを しらべる', show: () => !st.flags.skyBridge, fn: () => this.say('', `にじの はしが、とちゅうで きえて いる。\n「ほしの かけら 7つ」と ほって ある。（いま ${nStar(st)}つ）`) } ];
     o.push(D('c_ike', P.cIke, 1.8, 'つきの いけで ほしを つる', this.evHoshi, A), D('c_hana', P.cHana, 2.2, 'にじいろの はなに みずを やる', this.evHana, A), D('c_niji', P.cNiji, 1.8, 'にじに さわって みる', this.evNiji, A), D('c_mite', P.cCastle, 2.4, 'かみなりの たいこを たたく', this.evTaiko, { area: 'cloud', when: () => !!st.flags.skyPeace })); return o;
   },
   goalsCloud() {
-    const st = this.st, f = st.flags; if (!f.cloudIn) return []; const n = ['mofu', 'tsukiyo', 'puka', 'goro'].filter((k) => f['met_' + k]).length;
-    return [[`ほしの かけらを あつめる（${nStar(st)}/7）`, nStar(st) >= 7], ['にじの はしを なおす', !!f.skyBridge], ['かみなりねこの ゴロに かつ', !!f.skyPeace], [`くもの くにの なかまに あう（${n}/4）`, n === 4], ['ももいろの くもで 3かい つづけて はねる', !!f.c_boing], ['かぜの わっかを ぜんぶ くぐる', !!f.c_ring], ['つきの いけで ほしを つる', !!f.c_hoshi], ['にじいろの はなを さかせる', (st.sky && st.sky.hana >= 3) || false]];
+    const st = this.st, f = st.flags; if (!f.cloudIn) return []; const C = ofArea('cloud'), n = C.filter((k) => f['met_' + k]).length;
+    return [[`ほしの かけらを あつめる（${nStar(st)}/7）`, nStar(st) >= 7], ['にじの はしを なおす', !!f.skyBridge], ['かみなりねこの ゴロに かつ', !!f.skyPeace], [`くもの くにの ねこに あう（${n}/${C.length}）`, n === C.length], ['ももいろの くもで 3かい つづけて はねる', !!f.c_boing], ['かぜの わっかを ぜんぶ くぐる', !!f.c_ring], ['つきの いけで ほしを つる', !!f.c_hoshi], ['にじいろの はなを さかせる', (st.sky && st.sky.hana >= 3) || false], ...this.goalsWing()];
   },
 
   // ================= かみなりねこ ゴロ =================

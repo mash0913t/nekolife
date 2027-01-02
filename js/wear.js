@@ -2,6 +2,7 @@
 import * as THREE from './three.js';
 import { Batch, mat4, rgb } from './geom.js';
 import { B } from './catshape.js';
+import { catWings } from './wings.js';
 
 export const CAPES = { red: ['あか', '#d8202c', '#8a0f1c'], blue: ['あお', '#2a5fe0', '#16307e'], purple: ['むらさき', '#8a34d8', '#471680'], green: ['みどり', '#1fa060', '#0e5834'], black: ['くろ', '#3a3644', '#1a1822'], star: ['ほしぞら', '#26306e', '#10153c'] };
 const toon = (o) => new THREE.MeshToonMaterial(o);
@@ -42,6 +43,7 @@ function capeMesh(cat, color, lining, star) {
 
 // kind：crown cape hachimaki belt scarf shades mask。かえり：けす ための もの
 export function wear(cat, kind, o = {}) {
+  if (kind === 'wings') return catWings(cat, o.color || 'white', 1.1);
   const made = [], head = cat.bones[B.head], hr = cat.rest[B.head], put = (bone, m, x, y, z) => { const r = cat.rest[bone]; m.position.set(x - r.x, y - r.y, z - r.z); cat.bones[bone].add(m); made.push(m); return m; };
   const J = cat.J;
   if (kind === 'crown') { const m = put(B.head, crownMesh(), 0, 0.387, 0.188); m.rotation.x = -0.14; m.scale.setScalar(1.12); }

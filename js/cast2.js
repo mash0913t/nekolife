@@ -72,18 +72,27 @@ export const NEW = {
     meet: [['？？？', 'ウォォ…… こ、こないで……！'], ['ユキオ', 'ぼ、ぼくは ユキオ。……ねこだよ。\nおおきすぎて、みんな にげちゃうんだ。']],
     talk: (f) => [f.yukiPeace ? 'むらの みんなが、あそびに きて くれるんだ。\nきみの おかげだよ。' : 'ぼくが むらに いくと、みんな びっくりするから……', 'ゆきだるま、みてくれた？\nあれ、よるに ぼくが つくってるの。', 'さむいのは へいき。ひとりの ほうが、さむいんだ。'], win: 'わぁ、つよいね。……もう いっかい あそぼう？', lose: 'ご、ごめん！ つぶれてない？' },
   // ---- くもの うえの くに ----
-  mofu: { area: 'cloud', name: 'モフ', sex: 'f', coat: 'kumo', body: 'chubby', seed: 251, lv: 26, voice: 1.22, vo: 'amae', like: 'kai', at: Q(2.6, 0, 20.4, 2.6, 1.2), nt: Q(2.6, 0, 20.4, 2.6, 0.6),
+  mofu: { area: 'cloud', name: 'モフ', sex: 'f', wings: 'white', coat: 'kumo', body: 'chubby', seed: 251, lv: 26, voice: 1.22, vo: 'amae', like: 'kai', at: Q(2.6, 0, 20.4, 2.6, 1.2), nt: Q(2.6, 0, 20.4, 2.6, 0.6),
     meet: [['？？？', 'ふわぁ…… したから きた こ、はじめて みたぁ。'], ['モフ', 'わたしは モフ。くもの まいごがかり なの。\nおちても くもが うけとめるから、だいじょうぶだよぉ。']],
-    talk: (f) => [f.skyPeace ? 'かみなりが やさしく なって、くもが まっしろに なったのぉ。' : 'かみなりの しろの ゴロさまが、ずーっと おこってるのぉ。\nにじの はしが こわれちゃったから……', 'ももいろの くもは、ぽよーんって はねるよぉ。', 'くもって、ほんとは ちょっと あまいのぉ。'], win: 'ふわぁ〜ん、とんでっちゃうぅ。', lose: 'ふわふわは つよいのぉ。' },
-  tsukiyo: { area: 'cloud', name: 'ツキヨ', sex: 'f', coat: 'tsuki', body: 'slim', seed: 252, lv: 32, voice: 1.06, vo: 'suzu', like: 'matatabi', spd: 1.3, at: Q(27.4, 4, 11.4, 0.8, 0.8), nt: Q(31, 4, 12, 3.1, 0.6),
+    talk: (f) => [f.skyPeace ? 'かみなりが やさしく なって、くもが まっしろに なったのぉ。' : 'かみなりの しろの ゴロさまが、ずーっと おこってるのぉ。\nゴロさまは はねが ないから、はしが ないと こっちに これないのぉ。', 'ももいろの くもは、ぽよーんって はねるよぉ。', 'くもって、ほんとは ちょっと あまいのぉ。'], win: 'ふわぁ〜ん、とんでっちゃうぅ。', lose: 'ふわふわは つよいのぉ。' },
+  tsukiyo: { area: 'cloud', name: 'ツキヨ', sex: 'f', wings: 'moon', coat: 'tsuki', body: 'slim', seed: 252, lv: 32, voice: 1.06, vo: 'suzu', like: 'matatabi', spd: 1.3, at: Q(27.4, 4, 11.4, 0.8, 0.8), nt: Q(31, 4, 12, 3.1, 0.6),
     meet: [['？？？', 'しずかに。……つきが ゆれてしまう。'], ['ツキヨ', 'わたしは ツキヨ。つきの いけの ばんを しているの。\nここでは ほしが つれるのよ。']],
     talk: () => ['ながれぼしは、おさんぽの とちゅうの ほしなの。', 'あなたの まちの あかりも、ここからは ほしに みえるわ。', 'つきは みちて、かけて、また みちる。\nけんかの まけも、おなじことよ。'], win: 'つきが、あなたを てらしているわ。', lose: 'つきの ちからを わけて もらったの。' },
-  puka: { area: 'cloud', name: 'プカ', coat: 'kumo', seed: 253, lv: 24, voice: 1.6, vo: 'koneko', like: 'teaser', scale: 0.62, at: Q(-6.4, 0, 13, 0.4, 1.4), nt: Q(-3, 0, 21, 1, 0.6),
+  puka: { area: 'cloud', name: 'プカ', wings: 'pink', wingS: 0.8, coat: 'kumo', seed: 253, lv: 24, voice: 1.6, vo: 'koneko', like: 'teaser', scale: 0.62, at: Q(-6.4, 0, 13, 0.4, 1.4), nt: Q(-3, 0, 21, 1, 0.6),
     meet: [['？？？', 'ぷか！ ぷかぷか！'], ['プカ', 'ぼく プカ！ トランポリン めいじん！\nてんまで とんじゃうよ！']],
     talk: (f) => ['ぷか！ ももいろの くもで 3かい つづけて はねられる？', 'かぜの わっか、ぜんぶ くぐった？\nぼくは まだ 5こ！', f.skyPeace ? 'ゴロさま、さいきん よく わらうんだよ。ぷか〜！' : 'ゴロさまは こわいけど、ほんとは さびしがりやなんだよ。'], win: 'ぷか〜！ もういっかい！', lose: 'ぷかぷか！ かった！' },
   goro: { area: 'cloud', name: 'ゴロ', coat: 'kaminari', body: 'normal', face: 'muttsuri', seed: 254, lv: 40, voice: 0.52, vo: 'hikui', like: 'matatabi', scale: 1.5, hp: 0.8, atk: 0.9, def: 1, spm: 'ikazuchi', boss: true, aura: ['#d89000', '#ffe040', '#ffffd0'], at: Q(0, 8.62, -46.4, 0, 0, ['sit']), nt: Q(0, 8.62, -46.4, 0, 0, ['sit']),
     meet: [['？？？', 'ゴロゴロゴロ……！！'], ['ゴロ', 'おれは かみなりねこの ゴロ！\nしたの せかいの ねこが、なんの ようだ！']],
     talk: () => ['ゴロゴロ……。これは のどの おとだ。おこって ない。', 'おまえの まちに あめを ふらせるのも、おれの しごとだ。', 'また ひとっとび あそびに こい。くもは いつでも あいてる。'], win: 'ゴロ……！ かみなりを うちおとすとは！', lose: 'ゴロゴロ！ しびれたか！' },
+  hane: { area: 'cloud', name: 'ハネ', coat: 'shiro', wings: 'white', wingS: 0.7, seed: 255, lv: 21, voice: 1.66, vo: 'koneko', like: 'teaser', scale: 0.58, at: Q(-5.6, 0, 24.4, 1.9, 0.9, S), nt: Q(-5.6, 0, 24.4, 1.9, 0.4),
+    meet: [['？？？', 'えいっ、えいっ！ ……ぽてっ。'], ['ハネ', 'い、いまの みてた！？\nぼく ハネ。なまえは ハネなのに、まだ とべないの。']],
+    talk: (f) => f.haneFly ? ['みて みて！ きょうは うえまで いけたよ！', 'とぶのって、おなかが すくんだね！', 'おおきく なったら、ハヤテさんと ゆうびんやさんに なるんだ。'] : ['みんなみたいに、びゅーんって とびたいなあ。', 'はねを うごかすと、おしりも うごいちゃうの。'], win: 'うわーん、はねが ぬけちゃうー！', lose: 'はねパンチ！ えへへ。' },
+  hayate: { area: 'cloud', name: 'ハヤテ', coat: 'hachi', wings: 'sky', wingS: 1.1, body: 'slim', seed: 256, lv: 31, voice: 0.94, vo: 'kasure', like: 'fish', spd: 1.45, def: 0.9, hp: 0.93, at: Q(9.6, 0, 22.6, -1.9, 0.8, ['stand', 'sit']), nt: Q(9.6, 0, 22.6, -1.9, 0.4), wear: 'scarf', wc: '#ff8a30',
+    meet: [['？？？', 'どいた どいたー！ ゆうびんだよ！'], ['ハヤテ', 'おれは ハヤテ。そらの ゆうびんやだ。\nにもつは かるく、はねは はやく！']],
+    talk: () => ['ほしへの てがみは、へんじが くるまで 100ねん かかる。', 'あめの ひは、くもの うえを とべば いいのさ。', 'したの まちに おとした てがみは、ゆきに なるんだ。'], win: 'はやい！ おれが おいつけないなんて！', lose: 'おれの スピードは そくたつ だぜ！' },
+  shiroha: { area: 'cloud', name: 'シロハ', sex: 'f', coat: 'shiro', wings: 'dawn', wingS: 1.4, seed: 257, lv: 38, hp: 0.9, voice: 0.9, vo: 'suzu', like: 'matatabi', scale: 1.25, atk: 0.9, at: Q(0.4, 13, 3.0, 0.3, 0, ['sit', 'loaf']), nt: Q(0.4, 13, 3.0, 0.3, 0, ['loaf']),
+    meet: [['？？？', 'よく ここまで とんで きましたね。'], ['シロハ', 'わたしは シロハ。\nこの くにで いちばん ながく とんで いる ねこです。']],
+    talk: () => ['はねは、そらに あこがれた こころが かたちに なった もの。\nねこにも ひとにも、はえるのですよ。', 'つかれたら、くもに おりて やすみなさい。\nとびつづける とりは いません。', 'ここから みる あさひは、100ねん みても あきません。'], win: 'まあ。ひさしぶりに はねが みだれました。', lose: 'まだまだ、わかい かぜには まけませんよ。' },
   // ---- ねこじま（おうこく） ----
   robo: { area: 'royal', name: 'ネコすいとりロボ', coat: 'robo', kind: 'robot', seed: 271, lv: 25, voice: 14, like: 'fish', scale: 1.5, hp: 1.15, atk: 0.9, def: 1, spd: 0.8, spm: 'suikomi', down: 'ネコすいとりロボは、ぷすぷすと けむりを だして とまった！', at: I(0, 0.02, 8, 3.14, 0), nt: I(0, 0.02, 8, 3.14, 0), win: 'ピー…… ガガ…… デンチ ギレ デス。', lose: 'ソウジ カンリョウ。', talk: () => ['ピピ。'] },
   kuroshio: { area: 'royal', name: 'クロシオせんちょう', coat: 'hachi', body: 'normal', face: 'muttsuri', seed: 272, lv: 30, voice: 0.66, vo: 'kasure', like: 'fish', scale: 1.2, atk: 1, at: I(0, 0.02, 20, 3.14, 0, ['stand']), nt: I(0, 0.02, 20, 3.14, 0), wear: 'shades', win: 'がはは！ きにいった！ この しまは おそわねえ！', lose: 'おたからは いただいていくぜ！', talk: () => ['うみは ひろいぜ。'] },
@@ -107,5 +116,9 @@ export const TALK_N = Object.fromEntries(NEW_IDS.map((k) => [k, NEW[k].talk]));
 Object.assign(PEOPLE, {
   okami: { area: 'snow', name: 'おかみさん', h: 1.56, body: '#a04a6a', legs: '#5a2a40', skin: '#f2cda8', hair: '#3a2a26', bun: true, apron: '#fff4f0', shoe: '#4a2a2a', voice: 1 },
   kakari: { area: 'snow', name: 'かかりいんの トオルさん', h: 1.74, body: '#2b5aa0', legs: '#2a2e3a', skin: '#ecc49c', hair: '#3a2a20', cap: '#2b5aa0', shoe: '#222222', voice: 0 },
+  // くもの くにの はねの ひと（story18.js）
+  sorane: { area: 'cloud', name: 'ソラネ', h: 1.1, body: '#ffd6e6', dress: '#ffd6e6', legs: '#fff4ec', skin: '#f6d8ba', hair: '#f0c060', bun: true, shoe: '#ffb0cc', voice: 2, wings: 'white', halo: true },
+  oriba: { area: 'cloud', name: 'くもおりの おばあさん', h: 1.34, body: '#c8b8f0', dress: '#c8b8f0', legs: '#8a7ab8', skin: '#f1d2b4', hair: '#f4f4ff', bun: true, apron: '#ffffff', shoe: '#a890d8', voice: 2, wings: 'pink', halo: true },
+  tomoshi: { area: 'cloud', name: 'トモシ', h: 1.6, body: '#3a4a90', legs: '#26306e', skin: '#efcaa6', hair: '#e8e0ff', shoe: '#ffe27a', voice: 0, wings: 'moon', halo: true },
 });
-export const PEOPLE_N = [['okami', 'おかみさん', 'okamiMet'], ['kakari', 'かかりいんの トオルさん', 'kakariMet']];
+export const PEOPLE_N = [['okami', 'おかみさん', 'okamiMet'], ['kakari', 'かかりいんの トオルさん', 'kakariMet'], ['sorane', 'ソラネ', 'soraneMet'], ['oriba', 'くもおりの おばあさん', 'oribaMet'], ['tomoshi', 'トモシ', 'tomoshiMet']];

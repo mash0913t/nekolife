@@ -24,7 +24,7 @@ export const Away = {
       for (const [x, y, z, r] of [[0, -0.05, 0, 0.13], [0.1, -0.06, 0.07, 0.09], [-0.1, -0.06, 0.06, 0.095], [0.07, -0.06, -0.12, 0.09], [-0.07, -0.06, -0.13, 0.085], [0, -0.07, -0.22, 0.06]]) { const k = new THREE.Mesh(s, m); k.position.set(x, y, z); k.scale.set(r, r * 0.55, r); q.add(k); }
       q.visible = false; g.scene.add(q);
     }
-    this.royalSet(a); this.arenaSet(a); this.snowSet(a); this.cloudSet(a);
+    this.royalSet(a); this.arenaSet(a); this.snowSet(a); this.cloudSet(a); this.wingSet(a);
   },
   flySet() {
     const g = this.g, pl = g.player; if (pl.onFly) return;
@@ -85,6 +85,7 @@ export const Away = {
   peopleN(ph, c) {
     const g = this.g, H = g.npcs.people, P = this.P(), f = this.st.flags;
     if (H.okami) { const on = g.away === 'snow'; ph('okami', on && c >= 6 && c < 22.5 ? 'yado' : '', (h) => h.place(P.okami.x, P.okami.y, P.okami.z, P.okami.yaw)); ph('kakari', on ? 'eki' : '', (h) => h.place(P.kakari.x, P.kakari.y, P.kakari.z, P.kakari.yaw)); }
+    this.peopleW(ph, c);
     if (f.humansOut) { const on = !g.islandOn; ph('shimaobaa', on && c >= 6 && c < 19.5 ? 'town' : '', (h) => h.place(-10.4, 0.02, 69.2, 0.2)); ph('ryoshi', on && c >= 5.5 && c < 18 ? 'town' : '', (h) => h.place(-7.6, 0.02, 70.4, 0.2)); }
   },
   async talkN(c) {
@@ -95,18 +96,18 @@ export const Away = {
       const L = ofArea(d.area).filter((k) => NEW[k].meet), n = L.filter((k) => f['met_' + k]).length; g.ui.toast(`${AREA_NAME[d.area]}の なかま　${n}/${L.length}`, 'good'); if (n === L.length) { g.audio.chime('love'); g.ui.toast('みんなに あった！', 'love'); this.xp(50); }
       const after = { yukio: () => this.evYukioMet(c), goro: () => this.evGoro(c) }[id]; if (after) await after(); return true;
     }
-    const sp = { barry: () => this.evDesk(c), pisuke: () => this.evPilot(c), goro: () => (f.skyPeace ? null : this.evGoro(c)), tora: () => this.evDojo(c), yukio: () => this.evYukio(c) }[id];
+    const sp = { barry: () => this.evDesk(c), pisuke: () => this.evPilot(c), goro: () => (f.skyPeace ? null : this.evGoro(c)), tora: () => this.evDojo(c), yukio: () => this.evYukio(c), hane: () => this.evHane(c), hayate: () => this.evMail(), shiroha: () => this.evShiroha() }[id];
     const p = sp && sp(); return p ? p.then((v) => (v === 'menu' ? this.talkMenu(c) : v)) : this.talkMenu(c);
   },
   // ねこたちの ふつうの メニュー（talkCat の つづき）
   async talkMenu(c) { c.skipN = true; try { await this.talkCat(c); } finally { c.skipN = false; } return true; },
-  async humanN(h) { const m = { okami: this.okami, kakari: this.kakari }[h.id]; return m ? m.call(this, h) : null; },
+  async humanN(h) { const m = { okami: this.okami, kakari: this.kakari, sorane: this.sorane, oriba: this.oriba, tomoshi: this.tomoshi }[h.id]; return m ? m.call(this, h) : null; },
 
   // ================= メニュー =================
   wearRow(b) {
     const g = this.g, st = this.st, f = st.flags, w = (st.wear = st.wear || {}); if (!f.crowned && !f.champ) return; const r = el('div', 'row');
     const tog = (k, nm) => { const q = el('button', 'btn' + (w[k] ? ' main' : ''), `${nm}：${w[k] ? 'オン' : 'オフ'}`); q.setAttribute('aria-pressed', !!w[k]); q.addEventListener('click', () => { w[k] = !w[k]; g.audio.ui('ok'); g.save(); g.ui.refreshMenu(); }); r.appendChild(q); };
-    if (f.crowned) tog('crown', 'おうかん'); if (f.champ) tog('belt', 'チャンピオンベルト');
+    if (f.crowned) tog('crown', 'おうかん'); if (f.champ) tog('belt', 'チャンピオンベルト'); if (f.gotWings) tog('wings', 'てんしの はね');
     const own = Object.keys(CAPES).filter((k) => (k === 'red' && f.crowned) || (k === 'blue' && f.champ) || (k === 'green' && f.pirateWon) || (k === 'purple' && (st.arenaWins || 0) >= 3) || (k === 'star' && f.skyPeace) || (k === 'black' && f.sp_yukio));
     if (own.length) { const q = el('button', 'btn' + (w.cape ? ' main' : ''), `マント：${w.cape ? CAPES[w.cape][0] : 'オフ'}`); q.addEventListener('click', () => { const i = own.indexOf(w.cape); w.cape = i + 1 < own.length ? own[i + 1] : null; g.audio.ui('ok'); g.save(); g.ui.refreshMenu(); }); r.appendChild(q); }
     b.appendChild(r);
