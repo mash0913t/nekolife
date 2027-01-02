@@ -190,7 +190,7 @@ class Game {
         for (const [t, done] of g.main) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t));
         b.appendChild(el('h2', '', 'みなと')).style.marginTop = '0.8em';
         for (const [t, done] of g.port) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t));
-        for (const [k, nm] of [['boss', 'ボスねこへの みち'], ['family', 'かぞく'], ['home', 'まちの いえと おみせ'], ['weather', 'あさと あめの ひ'], ['island', 'ねこじま'], ['sky', 'たかい ところの ねこと ひっさつわざ'], ['outskirts', 'うらやまと ねこがわ'], ['westhill', 'にしの おか'], ['heir', 'つぎの ボス'], ['trip', 'ひかりまちへの たび'], ['lost', 'まいごの コハク'], ['city', 'ひかりまちの くらし'], ['cityeast', 'ひがし ひかり（ひかりまちの ひがしがわ）'], ['friends', 'みんな ともだち']]) if (g[k].length) { b.appendChild(el('h2', '', nm)).style.marginTop = '0.8em'; for (const [t, done] of g[k]) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t)); }
+        for (const [k, nm] of [['boss', 'ボスねこへの みち'], ['legend', 'でんせつの ボス'], ['family', 'かぞく'], ['home', 'まちの いえと おみせ'], ['weather', 'あさと あめの ひ'], ['island', 'ねこじま'], ['sky', 'たかい ところの ねこと ひっさつわざ'], ['outskirts', 'うらやまと ねこがわ'], ['westhill', 'にしの おか'], ['heir', 'つぎの ボス'], ['trip', 'ひかりまちへの たび'], ['lost', 'まいごの コハク'], ['city', 'ひかりまちの くらし'], ['cityeast', 'ひがし ひかり（ひかりまちの ひがしがわ）'], ['friends', 'みんな ともだち']]) if (g[k].length) { b.appendChild(el('h2', '', nm)).style.marginTop = '0.8em'; for (const [t, done] of g[k]) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t)); }
         b.appendChild(el('h2', '', 'そのほか')).style.marginTop = '0.8em';
         for (const [t, done] of g.opt) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t));
         // いま やることが みえる ところまで すすめる
@@ -245,9 +245,10 @@ class Game {
         const t2 = el('table');
         for (const id of movesFor(st.lv)) { const m = MOVES[id], tr = el('tr'); tr.appendChild(el('td', '', m.name)); tr.appendChild(el('td', '', m.cost ? 'スタミナ ' + m.cost : 'スタミナ 0')); tr.appendChild(el('td', '', m.info)); t2.appendChild(tr); }
         b.appendChild(t2);
-        b.appendChild(el('h2', '', `ひっさつわざ　${spMoves(st).length} / ${SKY_IDS.length}`)).style.marginTop = '0.8em';
+        b.appendChild(el('h2', '', `ひっさつわざ　${S.nSky()} / ${SKY_IDS.length}`)).style.marginTop = '0.8em';
         const t3 = el('table');
         for (const id of SKY_IDS) { const m = MOVES[SKY[id].move], ok = st.flags['sp_' + id], tr = el('tr'); tr.appendChild(el('td', '', ok ? m.name : '？？？')); tr.appendChild(el('td', '', ok ? 'スタミナ ' + m.cost : '')); tr.appendChild(el('td', '', ok ? m.info : `${SKY[id].hint}の ねこに かつ`)); t3.appendChild(tr); }
+        if (st.flags.sp_mikeba) { const m = MOVES.mikeran, tr = el('tr'); tr.appendChild(el('td', '', '★ ' + m.name)); tr.appendChild(el('td', '', 'スタミナ ' + m.cost)); tr.appendChild(el('td', '', m.info)); t3.appendChild(tr); }
         b.appendChild(t3);
         const nx = Object.values(MOVES).filter((m) => m.lv > st.lv && !m.sp).sort((a, c) => a.lv - c.lv)[0];
         b.appendChild(el('p', '', (nx ? `つぎの わざは レベル ${nx.lv}で おぼえる。` : 'わざは ぜんぶ おぼえた！') + 'けんかに かったり、あたらしい ばしょや できごとに であうと、けいけんが たまって レベルが あがる。')).style.opacity = '0.75';

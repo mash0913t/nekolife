@@ -13,6 +13,7 @@ import { Outskirts, LINES9, TALK9, PEOPLE9 } from './story9.js';
 import { WestHill, LINES10, TALK10, PEOPLE10 } from './story10.js';
 import { CityEast, LINES11, TALK11, PEOPLE11 } from './story11.js';
 import { SkyCats, LINES12, TALK12 } from './story12.js';
+import { LegendMike } from './story13.js';
 export { CITY_CATS };
 
 export const ITEMS = { fish: 'さかな', teaser: 'ねこじゃらし', matatabi: 'またたび', kai: 'さくらがい' };
@@ -63,12 +64,12 @@ const TALK = {
     'いえの ごはんは おいしいけど、\nたまには そとの さかなも たべてみたいなあ。',
   ],
   mikeba: (f) => [
-    f.bossWon ? 'まちに へいわが もどったのう。ふぉふぉ。' : f.assembly ? 'ゴンゾウは つぎの よるから あきちに いすわる つもりじゃ。\nしっかり ちからを つけて おくんじゃよ。' : 'よるに なったら あきちで しゅうかいじゃ。\nおまえさんも かおを だしなされ。',
+    f.sp_mikeba ? 'ふぉふぉ。おまえさんが おれば、この まちは あんしんじゃ。' : f.bossWon ? 'まちに へいわが もどったのう。ふぉふぉ。' : f.assembly ? 'ゴンゾウは つぎの よるから あきちに いすわる つもりじゃ。\nしっかり ちからを つけて おくんじゃよ。' : 'よるに なったら あきちで しゅうかいじゃ。\nおまえさんも かおを だしなされ。',
     'トメさんは やさしい おひとじゃ。\nえんがわで すりすり して おやり。',
     'ねこは じゆうな いきもの。\nのらも かいねこも、どちらも りっぱな いきかたじゃ。',
   ],
   chibi: () => ['みー！ あそぼ あそぼ！', 'すべりだいの てっぺん、たかくて すごいんだよ！', 'ミケばあは ね、むかし すっごく つよかったんだって！'],
-  gonzo: () => ['おれさまは やくそくは まもる。\nあきちには もう てを ださねえ。', 'となりまちにも つよい やつは いる。\nいつか つれてって やるよ。', 'さかなは あたまから くう。それが おとこだ。'],
+  gonzo: (f, st) => [st.boss && !f.sp_mikeba ? 'ボスに なっても、ミケばあに だけは さからうなよ。\n……おれさまは むかし、いっぱつで のされた。' : 'おれさまは やくそくは まもる。\nあきちには もう てを ださねえ。', 'となりまちにも つよい やつは いる。\nいつか つれてって やるよ。', 'さかなは あたまから くう。それが おとこだ。'],
 };
 
 export class Story {
@@ -126,9 +127,9 @@ export class Story {
     if (f.chibiLost) opt.push(['まいごの チビを ミケばあに とどける', f.chibiHome]);
     opt.push(...this.routeOpt());
     opt.push([`おきにいりの ばしょを みつける（${n}/${this.nSpots}）`, n >= this.nSpots]);
-    return { main, port: this.portGoals(), boss: this.bossGoals(), family: this.familyGoals(), ...this.goals4(), opt };
+    return { main, port: this.portGoals(), boss: this.bossGoals(), family: this.familyGoals(), ...this.goals4(), legend: this.goals13(), opt };
   }
-  currentGoal() { const G = this.goals(), st = this.st, on = [...(st.flags.kohakuMet && st.flags.fueDone ? G.lost : []), ...(st.flags.heirPick ? G.heir : []), ...(st.nest && !st.flags.kidsGrown ? G.family : []), ...(st.flags.bossRoute ? G.boss : [])], m = [...(this.g.cityOn && !(st.flags.kohakuMet && G.lost.some((x) => !x[1])) ? G.trip : []), ...(this.g.cityOn ? G.lost : []), ...G.main, ...on, ...G.port, ...G.boss, ...G.trip, ...G.lost, ...G.family, ...G.heir, ...G.friends, ...G.opt].find((x) => !x[1]); return m ? m[0] : 'きままに まちで くらす'; }
+  currentGoal() { const G = this.goals(), st = this.st, on = [...(st.flags.kohakuMet && st.flags.fueDone ? G.lost : []), ...(st.flags.heirPick ? G.heir : []), ...(st.nest && !st.flags.kidsGrown ? G.family : []), ...(st.flags.bossRoute ? G.boss : [])], m = [...(this.g.cityOn && !(st.flags.kohakuMet && G.lost.some((x) => !x[1])) ? G.trip : []), ...(this.g.cityOn ? G.lost : []), ...G.main, ...on, ...G.port, ...G.boss, ...G.trip, ...G.lost, ...G.family, ...G.heir, ...G.friends, ...G.legend, ...G.opt].find((x) => !x[1]); return m ? m[0] : 'きままに まちで くらす'; }
 
   async run(fn) {
     if (this.busy) return;
@@ -309,7 +310,7 @@ export class Story {
       else if (v === 'life') { await this.evLife(); break; }
       else if (v === 'nest') { await this.evNest(c); break; }
       else if (v === 'fight') {
-        if (id === 'mikeba') await this.say(c.name, 'ふぉふぉ、としよりを なめては いかんぞ？');
+        if (id === 'mikeba') { await this.evMikeFight(c); break; }
         const r = await this.fight(c);
         if (r === 'win') { await this.say(c.name, LINES[id].win); this.addRel(id, 3); if (id === 'saba') f.sabaWon = true; }
         else if (r === 'lose') { await this.say(c.name, LINES[id].lose); this.addRel(id, 1); }
@@ -321,7 +322,7 @@ export class Story {
   async fight(c, o = {}) {
     const st = this.st, id = c.id;
     const lv = o.lv || (c.def.stray ? clamp(st.lv + (id === 'nora1' ? -1 : id === 'nora2' ? 0 : 1), 1, 20) : Math.min(20, c.def.lv + (st.wins[id] || 0)));
-    const r = await this.g.battle.run(c, { lv, canRun: o.canRun, cheer: o.cheer, intro: o.intro, stage: SKY[id] && SKY[id].me });
+    const r = await this.g.battle.run(c, { lv, def: o.def, canRun: o.canRun, cheer: o.cheer, intro: o.intro, half: o.half, stage: o.stage || (SKY[id] && SKY[id].me) });
     if (r === 'win') st.wins[id] = (st.wins[id] || 0) + 1;
     else if (r === 'lose') st.hp = Math.max(st.hp, Math.round(this.maxHp() * 0.3));
     return r;
@@ -723,4 +724,4 @@ export class Story {
     st.flags.intro = true;
   }
 }
-Object.assign(Story.prototype, PortStory, RouteStory, TripStory, CityLife, HomeLife, MorningRain, IslandLife, Outskirts, WestHill, CityEast, SkyCats);
+Object.assign(Story.prototype, PortStory, RouteStory, TripStory, CityLife, HomeLife, MorningRain, IslandLife, Outskirts, WestHill, CityEast, SkyCats, LegendMike);

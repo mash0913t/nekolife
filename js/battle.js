@@ -19,9 +19,11 @@ export const MOVES = {
   yukemuri: { name: 'ゆけむりがくれ', cost: 4, eff: 'steam', sp: true, lv: 99, fx: ['puff', '#ffffff'], info: 'きあいを かいふくして、あいての こうげきも さげる' },
   konoha: { name: 'このはがえし', cost: 4, eff: 'counter', pow: 130, pri: 1, sp: true, lv: 99, fx: ['leaf', '#5fc040'], info: 'こうげきを よけて、つよく やりかえす' },
   tengu: { name: 'てんぐつむじ', cost: 6, pow: 32, acc: 0.98, hits: [4, 6], anim: 'swipe', sp: true, lv: 99, fx: ['leaf', '#ff9a3a'], info: '4〜6かい かぜの ように たたく' },
-  soraotoshi: { name: 'そらおとし', cost: 7, pow: 185, acc: 0.95, anim: 'kick', windup: true, high: true, sp: true, lv: 99, fx: ['puff', '#8fd0ff'], info: 'たかく とびあがって おとす。いりょくは いちばん' },
+  soraotoshi: { name: 'そらおとし', cost: 7, pow: 185, acc: 0.95, anim: 'kick', windup: true, high: true, sp: true, lv: 99, fx: ['puff', '#8fd0ff'], info: 'たかく とびあがって おとす。いちげきが とても おもい' },
   flash: { name: 'とうだいフラッシュ', cost: 5, pow: 95, acc: 1, pierce: true, pri: 2, flinch: 1, anim: 'swipe', sp: true, lv: 99, fx: ['star', '#fff07a'], info: 'かならず さきに あたって、あいてを ひるませる' },
   hoshikuzu: { name: 'ほしくずストーム', cost: 7, pow: 150, acc: 1, crit: 0.3, then: 'defDown', anim: 'kick', windup: true, sp: true, lv: 99, fx: ['star', '#c8a8ff'], info: 'ほしを ふらせる。あいての ぼうぎょも さげる' },
+  // ミケばあ（でんせつの ボス）に かつと おぼえる（story13.js）
+  mikeran: { name: 'みけらんまん', cost: 7, pow: 42, acc: 1, hits: [5, 7], anim: 'swipe', windup: true, sp: true, lv: 99, fx: ['leaf', '#ffb84a'], info: '5〜7かい みだれうつ、でんせつの おおわざ' },
   rest: { name: 'ひとやすみ', cost: 0, eff: 'rest', lv: 1, info: 'スタミナと きあいを かいふく' },
 };
 export const MOVE_ORDER = ['punch', 'scratch', 'bite', 'pounce', 'kick', 'combo', 'comet', 'hiss', 'stare', 'puff', 'roar', 'dodge', 'rest'];
@@ -43,7 +45,7 @@ export const SKY = {
 };
 export const SKY_IDS = Object.keys(SKY);
 // おぼえた ひっさつわざ（しるしは st.flags.sp_ねこ）
-export const spMoves = (st) => SKY_IDS.filter((id) => st.flags['sp_' + id]).map((id) => SKY[id].move);
+export const spMoves = (st) => [...SKY_IDS.filter((id) => st.flags['sp_' + id]).map((id) => SKY[id].move), ...(st.flags.sp_mikeba ? ['mikeran'] : [])];
 
 const SHAPE = { leaf: new THREE.PlaneGeometry(0.09, 0.045), star: new THREE.OctahedronGeometry(0.035), puff: new THREE.SphereGeometry(0.06, 8, 6) };
 
@@ -65,7 +67,7 @@ export class Battle {
     put(0); return this.g.tween(1.0, put).then(() => { this.g.scene.remove(gr); mat.dispose(); });
   }
 
-  // foe: NpcCat。o: { lv, canRun, cheer: [なまえ], intro }。けっか 'win' | 'lose' | 'run'
+  // foe: NpcCat。o: { lv, def: つよさの ばいりつ（なければ CAST の もの）, canRun, cheer: [なまえ], intro, half: きあいが はんぶんに なったら ほんきを だす { title, text, move } }。けっか 'win' | 'lose' | 'run'
   async run(foe, o = {}) {
     const g = this.g, ui = g.ui, pl = g.player, st = g.state, col = g.town.col, au = g.audio;
     this.active = true; g.mode = 'battle'; pl.lock = true; pl.pose = 'stand'; foe.hold = true; foe.mode = 'idle';
@@ -123,7 +125,7 @@ export class Battle {
     const me = { who: pl, name: st.name, ...statsFor(st.lv), sta: 6, maxSta: 10, atkS: 0, defS: 0, moves: movesFor(st.lv), voice: 1, isMe: true, used: {} };
     me.moves.splice(1, 0, ...spMoves(st)); // ねこパンチの つぎに ひっさつわざ
     me.hp = clamp(Math.round(st.hp), 1, me.maxHp);
-    const en = { who: foe, name: foe.name, ...statsFor(lvF, foe.def), sta: 6, maxSta: 10, atkS: 0, defS: 0, moves: movesFor(lvF), voice: foe.def.voice || 1, used: {} };
+    const en = { who: foe, name: foe.name, ...statsFor(lvF, o.def || foe.def), sta: 6, maxSta: 10, atkS: 0, defS: 0, moves: movesFor(lvF), voice: foe.def.voice || 1, used: {} };
     if (SKY[foe.id]) en.moves.push(SKY[foe.id].move);
     en.hp = en.maxHp;
     const tags = (f) => { const t = []; if (f.atkS) t.push('こうげき ' + (f.atkS > 0 ? '↑' : '↓').repeat(Math.abs(f.atkS))); if (f.defS) t.push('ぼうぎょ ' + (f.defS > 0 ? '↑' : '↓').repeat(Math.abs(f.defS))); if (f.dodging) t.push('かわす かまえ'); return t; };
@@ -226,7 +228,7 @@ export class Battle {
       return 'punch';
     };
 
-    let result = null, turn = 0, runTry = 0;
+    let result = null, turn = 0, runTry = 0, half = o.half;
     while (!result) {
       if (turn++ > 0) { me.sta = Math.min(me.maxSta, me.sta + 2); en.sta = Math.min(en.maxSta, en.sta + 2); }
       me.dodging = en.dodging = false; me.counter = en.counter = null; me.flinch = en.flinch = false; pl.forcePose = 'stand'; foe.forcePose = 'stand'; show();
@@ -256,6 +258,10 @@ export class Battle {
         }
       }
       if (en.hp <= 0) result = 'win'; else if (me.hp <= 0) result = 'lose';
+      else if (half && en.hp <= en.maxHp / 2) {
+        foe.forcePose = 'stand'; foe.cat.play('hiss', 0.9); au.meow(en.voice, 1.3, 0.22, 'yowl'); g.rig.shake = 0.08; ui.cutin(half.title); this.burst(foe.m.pos, MOVES[half.move]);
+        en.atkS = Math.min(3, Math.max(0, en.atkS) + 1); en.defS = Math.max(0, en.defS); en.sta = en.maxSta; en.moves.push(half.move); show(); await ui.bsay(half.text, 1.3); half = null;
+      }
     }
 
     au.music(null);
