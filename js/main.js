@@ -20,7 +20,7 @@ import { MapView } from './map.js';
 const SAVE_KEY = 'neko-no-machi-v1';
 const HOUR = 32; // ゲームの 1じかん ＝ 32びょう（1日 ＝ 13分ほど）
 const START = [0.6, 0.02, 37.2, Math.PI];
-const newState = () => ({ v: 1, name: 'タマ', coat: 'saba', sex: 'm', body: 'normal', face: 'pacchiri', voice: 'suzu', pos: START.slice(), clock: 6.5, day: 1, hp: 30, hunger: 70, lv: 1, xp: 0, home: null, mate: null, follower: null, rel: {}, aff: { tome: 0, sora: 0, gen: 0, eki: 0, hama: 0 }, flags: {}, daily: {}, spots: {}, items: { fish: 0, teaser: 0, matatabi: 0, kai: 0 }, wins: {}, endings: {}, kids: [], nest: null, walk: false, boss: 0, marks: {}, kings: {}, cspots: {}, work: {}, photo: '' });
+const newState = () => ({ v: 1, name: 'タマ', coat: 'saba', sex: 'm', body: 'normal', face: 'pacchiri', voice: 'suzu', pos: START.slice(), clock: 6.5, day: 1, hp: 30, hunger: 70, lv: 1, xp: 0, home: null, mate: null, follower: null, rel: {}, aff: { tome: 0, sora: 0, gen: 0, eki: 0, hama: 0 }, flags: {}, daily: {}, spots: {}, items: { fish: 0, teaser: 0, matatabi: 0, kai: 0 }, wins: {}, endings: {}, kids: [], nest: null, walk: false, boss: 0, aura: true, marks: {}, kings: {}, cspots: {}, work: {}, photo: '' });
 const _p = new THREE.Vector3();
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -125,7 +125,14 @@ class Game {
   // ---- 小さな 道具 ----
   wait(sec) { return new Promise((r) => this.timers.push({ t: sec, fn: r })); }
   // オーラを つける（けすときは setAura(null)）
-  setAura(who, colors) { if (this.auraFx) { this.auraFx.dispose(); this.auraFx = null; } if (who) this.auraFx = new Aura(this.scene, who, colors); }
+  setAura(who, colors) { if (this.auraFx) { this.auraFx.dispose(); this.auraFx = null; } if (who) this.auraFx = new Aura(this.scene, who, { n: this.weak ? 30 : 60, ...colors }); }
+  // じぶんの オーラ：ミケばあに かつと まとえる（st.aura で オン・オフ）。みためを かえたら つけなおす
+  myAura(dt) {
+    const pl = this.player, st = this.state, on = st.aura && st.flags.sp_mikeba && (this.mode === 'play' || this.mode === 'battle') && pl.cat.group.visible && !pl.cat.ghost;
+    if (this.myFx && (!on || this.myFx.cat !== pl.cat)) { this.myFx.dispose(); this.myFx = null; }
+    if (on && !this.myFx) this.myFx = new Aura(this.scene, pl, { n: this.weak ? 26 : 48, power: 1 });
+    if (this.myFx && !this.ui.menu) this.myFx.update(dt, this.camera);
+  }
   tween(dur, fn) { return new Promise((r) => this.tweens.push({ t: 0, dur, fn, r })); }
   screenPos(v) { _p.copy(v).project(this.camera); const r = this.canvas.getBoundingClientRect(); return { x: (_p.x * 0.5 + 0.5) * r.width, y: (-_p.y * 0.5 + 0.5) * r.height }; }
   pushPlayer(nx, nz, pen) { const m = this.player.m, x = m.pos.x, z = m.pos.z; this.town.col.move(m.pos, m.r, m.h, nx * pen, nz * pen, 0.2, null); if (m.grounded) m.holdEdge(x, z); } // おされても ふちから おちない
@@ -243,7 +250,9 @@ class Game {
         add('カップル', st.mate ? CAST[st.mate].name : 'いない');
         add('けんかに かった かず', '' + Object.values(st.wins).reduce((a, n) => a + n, 0));
         b.appendChild(tb);
-        const lr = el('div', 'row'), lb = el('button', 'btn', 'みための へんこう'); lb.addEventListener('click', () => { ui.closeMenu(); this.changeLook(); }); lr.appendChild(lb); b.appendChild(lr);
+        const lr = el('div', 'row'), lb = el('button', 'btn', 'みための へんこう'); lb.addEventListener('click', () => { ui.closeMenu(); this.changeLook(); }); lr.appendChild(lb);
+        if (st.flags.sp_mikeba) { const ab = el('button', 'btn' + (st.aura ? ' main' : ''), `むらさきの オーラ：${st.aura ? 'オン' : 'オフ'}`); ab.setAttribute('aria-pressed', !!st.aura); ab.addEventListener('click', () => { st.aura = !st.aura; this.audio.ui('ok'); this.save(); ui.refreshMenu(); }); lr.prepend(ab); }
+        b.appendChild(lr);
         b.appendChild(el('h2', '', 'おぼえた わざ')).style.marginTop = '0.8em';
         const t2 = el('table');
         for (const id of movesFor(st.lv)) { const m = MOVES[id], tr = el('tr'); tr.appendChild(el('td', '', m.name)); tr.appendChild(el('td', '', m.cost ? 'スタミナ ' + m.cost : 'スタミナ 0')); tr.appendChild(el('td', '', m.info)); t2.appendChild(tr); }
@@ -325,7 +334,7 @@ class Game {
       btn.run = inp.runOn && st.hunger > 0; ui.runState(inp.runOn, inp.virt.down.has('sneak'));
       pl.update(dt, ctl ? inp : null, this.rig.yaw, this.env);
       this.npcs.update(dt, this);
-      if (this.auraFx && !ui.menu) this.auraFx.update(dt);
+      if (this.auraFx && !ui.menu) this.auraFx.update(dt, this.camera);
       if (this.mode === 'play') for (const c of this.npcs.all()) {
         if (!c.active || c.hold || c.dist > 0.6) continue;
         const dx = pl.pos.x - c.pos.x, dz = pl.pos.z - c.pos.z, d = Math.hypot(dx, dz);
@@ -353,6 +362,7 @@ class Game {
     this.live.update(dt);
     // えんしゅつの あいだは、「ねこの め」でも じぶんの からだを うつす
     const ghost = this.rig.fp && !this.rig.cine; if (!!pl.cat.ghost !== ghost) pl.cat.setGhost(ghost);
+    this.myAura(dt);
     if (this.map.on) this.map.draw(dt);
     if (!this.map.ready) this.renderer.render(this.scene, this.camera); // ちずで かくれている あいだは やすむ
   }

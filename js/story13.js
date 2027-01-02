@@ -62,6 +62,7 @@ export const LegendMike = {
     g.rig.cine = null; g.rig.snap(g.player); const mv = MOVES.mikeran; f.sp_mikeba = st.day; c.cat.play('swipe', 0.5); await g.wait(0.45);
     g.player.cat.play('swipe', 0.5); g.battle.burst(g.player.pos, mv); g.ui.cutin(mv.name); g.audio.chime('win'); await g.wait(1.3);
     await this.say('', `${name}は、でんせつの ひっさつわざ「${mv.name}」を おぼえた！\n${mv.info}。`);
+    await this.say('', `${name}の からだからも、むらさきの オーラが たちのぼった！\nメニューの「じぶん」で、オンと オフを きりかえられる。`);
     this.addRel('mikeba', 30); this.xp(40); this.give('matatabi', 2); g.ui.toast('でんせつの ボスに かった！', 'love'); g.audio.chime('love');
   },
 };

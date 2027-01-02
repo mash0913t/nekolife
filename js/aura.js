@@ -30,15 +30,15 @@ function shellMat(color, push, lick, alpha, u) {
 const N = 60, _v = new THREE.Vector3();
 export class Aura {
   // who：NpcCat や Player（cat を もつ もの）
-  constructor(scene, who, { deep = '#5a12c8', mid = '#8a2cff', light = '#d79bff' } = {}) {
-    this.scene = scene; this.who = who; this.power = 1; this.u = { t: { value: 0 }, p: { value: 0 } }; this.k = 0;
+  constructor(scene, who, { deep = '#5a12c8', mid = '#8a2cff', light = '#c98cff', n = N, power = 1 } = {}) {
+    this.scene = scene; this.who = who; this.cat = who.cat; this.power = power; this.u = { t: { value: 0 }, p: { value: 0 } }; this.k = 0;
     const cat = who.cat, body = cat.mesh;
     this.shells = [shellMat(mid, 0.013, 0.02, 0.7, this.u), shellMat(deep, 0.03, 0.06, 0.34, this.u)].map((m) => {
       const s = new THREE.SkinnedMesh(body.geometry, m); s.frustumCulled = false; s.renderOrder = 3; cat.group.add(s); s.bind(cat.skeleton, new THREE.Matrix4()); return s;
     });
     this.group = new THREE.Group(); scene.add(this.group); this.ps = [];
-    for (let i = 0; i < N; i++) {
-      const hot = i % 4 === 0, mat = new THREE.SpriteMaterial({ map: flameTex(), color: hot ? light : i % 2 ? mid : deep, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false, blending: hot ? THREE.AdditiveBlending : THREE.NormalBlending });
+    for (let i = 0; i < n; i++) {
+      const hot = i % 4 === 0, mat = new THREE.SpriteMaterial({ map: flameTex(), color: hot ? light : i % 2 ? mid : deep, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false });
       const s = new THREE.Sprite(mat); s.visible = false; s.renderOrder = 4; this.group.add(s); this.ps.push({ s, hot, t: rand(0, 1), life: 0, x: 0, y: 0, z: 0, w: 0 });
     }
   }
@@ -46,14 +46,19 @@ export class Aura {
     const b = this.who.cat.bones; b[(Math.random() * b.length) | 0].getWorldPosition(_v); const r = 0.06 * (this.who.cat.size || 1);
     p.x = _v.x + rand(-r, r); p.y = _v.y + rand(-0.02, 0.05); p.z = _v.z + rand(-r, r); p.t = 0; p.life = rand(0.55, 1.05); p.w = rand(0, 6.28); p.h = rand(0.24, 0.5); p.sz = p.hot ? rand(0.05, 0.08) : rand(0.09, 0.15); p.s.visible = true;
   }
-  update(dt) {
+  // cam：ほのおを からだの うしろへ まわして、ねこの もようを かくさない ため
+  update(dt, cam) {
+    const q = this.cat.group.position, mx = this.px === undefined ? 0 : q.x - this.px, my = this.px === undefined ? 0 : q.y - this.py, mz = this.px === undefined ? 0 : q.z - this.pz;
+    this.px = q.x; this.py = q.y; this.pz = q.z; const jump = mx * mx + my * my + mz * mz > 1, fo = jump ? 1 : 0.8; // はしっても ついて くる（ワープしたら まるごと うつす）
     this.u.t.value += dt; this.k = Math.min(1, this.k + dt * 1.6); const pw = this.k * this.power; this.u.p.value += (pw - this.u.p.value) * Math.min(1, dt * 5);
     for (const p of this.ps) {
       if (!p.life) { p.t += dt; if (p.t > 1) this.spawn(p); continue; }
       p.t += dt; const k = p.t / p.life; if (k >= 1) { this.spawn(p); continue; }
+      p.x += mx * fo; p.y += my * fo; p.z += mz * fo;
       const up = p.h * k * (0.7 + 0.3 * this.power), sz = p.sz * (0.7 + 0.3 * this.power) * (1 - 0.55 * k);
       p.s.position.set(p.x + Math.sin(p.w + k * 5) * 0.018, p.y + up, p.z + Math.cos(p.w + k * 4) * 0.018); p.s.scale.set(sz * (p.hot ? 0.7 : 1), sz * (p.hot ? 3.2 : 2.4), 1);
-      p.s.material.opacity = Math.min(1, k * 5) * (1 - k) * (p.hot ? 0.5 : 0.62) * this.k;
+      _v.copy(p.s.position).sub(cam.position); const far = _v.length(); p.s.position.addScaledVector(_v, (0.16 * (this.cat.size || 1)) / far);
+      p.s.material.opacity = Math.max(0, Math.min(1, (far - 0.35) / 0.5)) * Math.min(1, k * 5) * (1 - k) * (p.hot ? 0.5 : 0.62) * this.k;
     }
   }
   dispose() {
