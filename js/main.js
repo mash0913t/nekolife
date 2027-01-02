@@ -11,16 +11,20 @@ import { Sound } from './audio.js';
 import { PICK } from './catvoice.js';
 import { Npcs, CAST } from './npc.js';
 import { Aura } from './aura.js';
-import { Battle, MOVES, SKY, SKY_IDS, spMoves, movesFor, statsFor, xpNeed, MAX_LV } from './battle.js';
+import { Battle, MOVES, SKY, SKY_IDS, spMoves, movesFor, statsFor, xpNeed, maxLv, SP2 } from './battle.js';
 import { Story, ITEMS, COLLAR, CAT_LIST, CITY_CATS, PEOPLE_LIST } from './story.js';
 import { ENDINGS } from './story3.js';
 import { Live } from './live.js';
 import { MapView } from './map.js';
+import { areaAt, AIR } from './areas.js';
+import { Rides } from './rides.js';
+import { wear } from './wear.js';
+import { showNews, seenNews } from './news.js';
 
 const SAVE_KEY = 'neko-no-machi-v1';
 const HOUR = 32; // ゲームの 1じかん ＝ 32びょう（1日 ＝ 13分ほど）
 const START = [0.6, 0.02, 37.2, Math.PI];
-const newState = () => ({ v: 1, name: 'タマ', coat: 'saba', sex: 'm', body: 'normal', face: 'pacchiri', voice: 'suzu', pos: START.slice(), clock: 6.5, day: 1, hp: 30, hunger: 70, lv: 1, xp: 0, home: null, mate: null, follower: null, rel: {}, aff: { tome: 0, sora: 0, gen: 0, eki: 0, hama: 0 }, flags: {}, daily: {}, spots: {}, items: { fish: 0, teaser: 0, matatabi: 0, kai: 0 }, wins: {}, endings: {}, kids: [], nest: null, walk: false, boss: 0, aura: true, marks: {}, kings: {}, cspots: {}, work: {}, photo: '' });
+const newState = () => ({ v: 1, name: 'タマ', coat: 'saba', sex: 'm', body: 'normal', face: 'pacchiri', voice: 'suzu', pos: START.slice(), clock: 6.5, day: 1, hp: 30, hunger: 70, lv: 1, xp: 0, home: null, mate: null, follower: null, rel: {}, aff: { tome: 0, sora: 0, gen: 0, eki: 0, hama: 0 }, flags: {}, daily: {}, spots: {}, items: { fish: 0, teaser: 0, matatabi: 0, kai: 0 }, wins: {}, endings: {}, kids: [], nest: null, walk: false, boss: 0, aura: true, marks: {}, kings: {}, cspots: {}, work: {}, photo: '', wear: {}, royal: {}, sky: { stars: {} } });
 const _p = new THREE.Vector3();
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -49,6 +53,7 @@ class Game {
     this.rig = new CameraRig(this.camera, this.town.col);
     this.npcs = new Npcs(this);
     this.live = new Live(this);
+    this.rides = new Rides(this);
     this.battle = new Battle(this);
     this.story = new Story(this);
     this.map = new MapView(this);
@@ -116,10 +121,10 @@ class Game {
     this.rig.cine = null; this.setFirstPerson(false); this.rig.snap(pl);
     this.mode = 'play'; ui.hud(true);
     for (const c of this.npcs.all()) { if (c.mode === 'follow') c.mode = 'idle'; c.setAnchor(''); }
-    this.story.setArea(st.pos[0] > 250 ? 'city' : st.pos[0] < -250 ? 'island' : 'town'); this.story.zone = ''; this.story.defineNest(); this.story.schedule(true); this.story.routeBegin();
+    this.rides.end(); pl.fly = false; pl.m.frozen = false; this.cityOn = undefined; this.story.setArea(areaAt(st.pos[0], st.pos[2])); this.story.zone = ''; this.story.defineNest(); this.story.schedule(true); this.story.routeBegin();
     if (st.follower && this.npcs.cats[st.follower]) { const c = this.npcs.cats[st.follower]; c.place(st.pos[0] - Math.sin(st.pos[3]) * 0.5, st.pos[1], st.pos[2] - Math.cos(st.pos[3]) * 0.5, st.pos[3]); c.follow(true); }
-    if (isNew) this.story.run(() => this.story.intro());
-    else { ui.fade(false); ui.toast(`${st.day}にちめ。おかえり、${st.name}`, 'good'); }
+    if (isNew) seenNews(); if (isNew) this.story.run(() => this.story.intro());
+    else { ui.fade(false); ui.toast(`${st.day}にちめ。おかえり、${st.name}`, 'good'); this.story.run(() => showNews(this)); }
   }
 
   // ---- 小さな 道具 ----
@@ -133,6 +138,13 @@ class Game {
     if (on && !this.myFx) this.myFx = new Aura(this.scene, pl, { n: this.weak ? 26 : 48, power: 1 });
     if (this.myFx && !this.ui.menu) this.myFx.update(dt, this.camera);
   }
+  // じぶんの おうかん・マント・ベルト（st.wear で オン・オフ）。みためを かえたら つけなおす
+  myWear() {
+    const st = this.state, c = this.player.cat, w = st.wear || {}, f = st.flags || {}, on = this.mode !== 'title' && this.mode !== 'make' && !c.ghost, L = [];
+    if (on && f.crowned && w.crown) L.push(['crown']); if (on && (f.crowned || f.champ) && w.cape) L.push(['cape', w.cape]); if (on && f.champ && w.belt) L.push(['belt']);
+    const key = L.join('|'); if (this.wearKey === key && this.wearCat === c) return;
+    this.wearKey = key; if (this.wearCat === c) for (const x of this.wears || []) x.dispose(); this.wearCat = c; this.wears = L.map(([k, color]) => wear(c, k, { color }));
+  }
   tween(dur, fn) { return new Promise((r) => this.tweens.push({ t: 0, dur, fn, r })); }
   screenPos(v) { _p.copy(v).project(this.camera); const r = this.canvas.getBoundingClientRect(); return { x: (_p.x * 0.5 + 0.5) * r.width, y: (-_p.y * 0.5 + 0.5) * r.height }; }
   pushPlayer(nx, nz, pen) { const m = this.player.m, x = m.pos.x, z = m.pos.z; this.town.col.move(m.pos, m.r, m.h, nx * pen, nz * pen, 0.2, null); if (m.grounded) m.holdEdge(x, z); } // おされても ふちから おちない
@@ -142,7 +154,7 @@ class Game {
   gainXp(n) {
     const st = this.state, out = [];
     st.xp += n;
-    while (st.lv < MAX_LV && st.xp >= xpNeed(st.lv)) {
+    while (st.lv < maxLv(st) && st.xp >= xpNeed(st.lv)) {
       st.xp -= xpNeed(st.lv); st.lv++; st.hp = statsFor(st.lv).maxHp;
       out.push(`${st.name}の レベルが ${st.lv}に あがった！`);
       for (const id in MOVES) if (MOVES[id].lv === st.lv) out.push(`あたらしい わざ「${MOVES[id].name}」を おぼえた！`);
@@ -200,7 +212,7 @@ class Game {
         for (const [t, done] of g.main) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t));
         b.appendChild(el('h2', '', 'みなと')).style.marginTop = '0.8em';
         for (const [t, done] of g.port) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t));
-        for (const [k, nm] of [['boss', 'ボスねこへの みち'], ['family', 'かぞく'], ['home', 'まちの いえと おみせ'], ['weather', 'あさと あめの ひ'], ['island', 'ねこじま'], ['sky', 'たかい ところの ねこと ひっさつわざ'], ['outskirts', 'うらやまと ねこがわ'], ['westhill', 'にしの おか'], ['heir', 'つぎの ボス'], ['trip', 'ひかりまちへの たび'], ['lost', 'まいごの コハク'], ['city', 'ひかりまちの くらし'], ['cityeast', 'ひがし ひかり（ひかりまちの ひがしがわ）'], ['friends', 'みんな ともだち']]) if (g[k].length) { b.appendChild(el('h2', '', nm)).style.marginTop = '0.8em'; for (const [t, done] of g[k]) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t)); }
+        for (const [k, nm] of [['boss', 'ボスねこへの みち'], ['family', 'かぞく'], ['home', 'まちの いえと おみせ'], ['weather', 'あさと あめの ひ'], ['island', 'ねこじま'], ['sky', 'たかい ところの ねこと ひっさつわざ'], ['outskirts', 'うらやまと ねこがわ'], ['westhill', 'にしの おか'], ['heir', 'つぎの ボス'], ['trip', 'ひかりまちへの たび'], ['lost', 'まいごの コハク'], ['city', 'ひかりまちの くらし'], ['king', 'ねこの おうこく'], ['arena', 'にゃんこワン ぶとうたいかい'], ['snow', 'ゆきやま おんせんむら'], ['cloud', 'くもの うえの くに'], ['cityeast', 'ひがし ひかり（ひかりまちの ひがしがわ）'], ['friends', 'みんな ともだち']]) if (g[k].length) { b.appendChild(el('h2', '', nm)).style.marginTop = '0.8em'; for (const [t, done] of g[k]) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t)); }
         b.appendChild(el('h2', '', 'そのほか')).style.marginTop = '0.8em';
         for (const [t, done] of g.opt) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t));
         // いま やることが みえる ところまで すすめる
@@ -216,7 +228,7 @@ class Game {
           tr.appendChild(el('td', '', met ? (h >= 2 ? 'すきな もの：' + ITEMS[CAST[id].like] : 'すきな もの：？') + (st.mate === id ? '　★カップル' : '') + (st.follower === id ? '　いっしょに いる' : '') : ''));
           tb.appendChild(tr);
         }
-        b.appendChild(tb);
+        b.appendChild(tb); S.newCats(b);
         b.appendChild(el('h2', '', 'たかい ところの ねこ')).style.marginTop = '0.8em';
         const sk = el('table');
         for (const id of SKY_IDS) { const tr = el('tr'), ok = st.flags['sp_' + id]; tr.appendChild(el('td', '', `${ok ? '★' : '☆'} ${st.flags['met_' + id] ? CAST[id].name : '？？？'}`)); tr.appendChild(el('td', '', `レベル ${CAST[id].lv}`)); tr.appendChild(el('td', '', ok ? `「${MOVES[SKY[id].move].name}」を おしえて くれた` : SKY[id].hint)); sk.appendChild(tr); }
@@ -243,7 +255,7 @@ class Game {
         const s = statsFor(st.lv);
         b.appendChild(el('h2', '', `${st.name}（${COATS[st.coat].name}・${SEXES[st.sex || 'm'].name}）`));
         const tb = el('table'); const add = (k, v) => { const tr = el('tr'); tr.appendChild(el('th', '', k)); tr.appendChild(el('td', '', v)); tb.appendChild(tr); };
-        add('レベル', `${st.lv}${st.lv < MAX_LV ? `　（つぎまで あと ${xpNeed(st.lv) - st.xp}）` : '　（さいこう）'}`);
+        add('レベル', `${st.lv}${st.lv < maxLv(st) ? `　（つぎまで あと ${xpNeed(st.lv) - st.xp}）` : '　（さいこう）'}`);
         add('きあい', `${Math.round(st.hp)} / ${s.maxHp}`); add('おなか', `${Math.round(st.hunger)} / 100`);
         add('いきかた', st.home === 'tome' ? 'トメさんの いえの ねこ' : st.home === 'sora' ? 'ソラの いえの ねこ' : st.home === 'stray' ? 'のらねこ' : 'まだ きめていない');
         if (st.boss) add('よばれかた', st.flags.heir ? 'せんだいの ボス' : 'まちの ボス');
@@ -252,7 +264,7 @@ class Game {
         b.appendChild(tb);
         const lr = el('div', 'row'), lb = el('button', 'btn', 'みための へんこう'); lb.addEventListener('click', () => { ui.closeMenu(); this.changeLook(); }); lr.appendChild(lb);
         if (st.flags.sp_mikeba) { const ab = el('button', 'btn' + (st.aura ? ' main' : ''), `むらさきの オーラ：${st.aura ? 'オン' : 'オフ'}`); ab.setAttribute('aria-pressed', !!st.aura); ab.addEventListener('click', () => { st.aura = !st.aura; this.audio.ui('ok'); this.save(); ui.refreshMenu(); }); lr.prepend(ab); }
-        b.appendChild(lr);
+        b.appendChild(lr); this.story.wearRow(b);
         b.appendChild(el('h2', '', 'おぼえた わざ')).style.marginTop = '0.8em';
         const t2 = el('table');
         for (const id of movesFor(st.lv)) { const m = MOVES[id], tr = el('tr'); tr.appendChild(el('td', '', m.name)); tr.appendChild(el('td', '', m.cost ? 'スタミナ ' + m.cost : 'スタミナ 0')); tr.appendChild(el('td', '', m.info)); t2.appendChild(tr); }
@@ -261,6 +273,7 @@ class Game {
         const t3 = el('table');
         for (const id of SKY_IDS) { const m = MOVES[SKY[id].move], ok = st.flags['sp_' + id], tr = el('tr'); tr.appendChild(el('td', '', ok ? m.name : '？？？')); tr.appendChild(el('td', '', ok ? 'スタミナ ' + m.cost : '')); tr.appendChild(el('td', '', ok ? m.info : `${SKY[id].hint}の ねこに かつ`)); t3.appendChild(tr); }
         if (st.flags.sp_mikeba) { const m = MOVES.mikeran, tr = el('tr'); tr.appendChild(el('td', '', '★ ' + m.name)); tr.appendChild(el('td', '', 'スタミナ ' + m.cost)); tr.appendChild(el('td', '', m.info)); t3.appendChild(tr); }
+        for (const [fl, mv] of SP2) if (st.flags[fl]) { const m = MOVES[mv], tr = el('tr'); tr.appendChild(el('td', '', '★ ' + m.name)); tr.appendChild(el('td', '', 'スタミナ ' + m.cost)); tr.appendChild(el('td', '', m.info)); t3.appendChild(tr); }
         b.appendChild(t3);
         const nx = Object.values(MOVES).filter((m) => m.lv > st.lv && !m.sp).sort((a, c) => a.lv - c.lv)[0];
         b.appendChild(el('p', '', (nx ? `つぎの わざは レベル ${nx.lv}で おぼえる。` : 'わざは ぜんぶ おぼえた！') + 'けんかに かったり、あたらしい ばしょや できごとに であうと、けいけんが たまって レベルが あがる。')).style.opacity = '0.75';
@@ -270,6 +283,7 @@ class Game {
         b.appendChild(el('p', '', 'たかい ところや、ひとめに つかない ところを さがしてみよう。ぜんぶ みつけると……？')).style.opacity = '0.75';
         if (st.flags.cityIn) { b.appendChild(el('h2', '', `ひかりまちの ばしょ　${Object.keys(st.cspots).length} / ${this.town.city.spots.length}`)); for (const s of this.town.city.spots) b.appendChild(el('div', 'goal' + (st.cspots[s.id] ? ' done' : ''), st.cspots[s.id] ? s.name : `？？？　（${S.areaOf(s)}）`)); b.appendChild(el('h2', '', 'ねこのまち')).style.marginTop = '0.8em'; }
         if (st.flags.islandIn) { const ip = st.ispots || {}; b.appendChild(el('h2', '', `ねこじまの ばしょ　${Object.keys(ip).length} / ${this.town.island.spots.length}`)); for (const s of this.town.island.spots) b.appendChild(el('div', 'goal' + (ip[s.id] ? ' done' : ''), ip[s.id] ? s.name : '？？？　（ねこじま）')); if (!st.flags.cityIn) b.appendChild(el('h2', '', 'ねこのまち')).style.marginTop = '0.8em'; }
+        S.newSpots(b);
         for (const s of this.town.spots) b.appendChild(el('div', 'goal' + (st.spots[s.id] ? ' done' : ''), st.spots[s.id] ? s.name : `？？？　（${S.areaOf(s)}）`));
       } },
       { name: 'そうさ', render: (b) => {
@@ -286,11 +300,11 @@ class Game {
         b.appendChild(el('p', '', 'エンディングの あとも、そのまま つづきから あそべます。')).style.opacity = '0.75';
         b.appendChild(el('h2', '', 'きろく')).style.marginTop = '0.8em';
         b.appendChild(el('p', '', 'ねた とき、できごとの あと、それと ときどき、じどうで きろく されます。'));
-        const r = el('div', 'row');
+        const r = el('div', 'row'), nw = el('button', 'btn', 'あたらしく なった ところ'); nw.addEventListener('click', () => { ui.closeMenu(); this.story.run(() => showNews(this, true)); });
         const sv = el('button', 'btn main', 'いま きろくする'); sv.addEventListener('click', () => { const done = this.save(); this.audio.ui('ok'); if (done) ui.toast('きろく しました', 'good'); else ui.toast('きろく できませんでした。この ばしょでは のこせません'); ui.closeMenu(); }); r.appendChild(sv);
         const mu = el('button', 'btn', this.audio.muted ? 'おとを だす' : 'おとを けす'); mu.addEventListener('click', () => { this.audio.setMuted(!this.audio.muted); ui.refreshMenu(); }); r.appendChild(mu);
         const rs = el('button', 'btn', 'さいしょから やりなおす'); let armed = false;
-        rs.addEventListener('click', () => { if (!armed) { armed = true; rs.textContent = 'ほんとうに けす？ もういちど おす'; return; } try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* なし */ } ui.closeMenu(); this.restart(); }); r.appendChild(rs);
+        r.appendChild(nw); rs.addEventListener('click', () => { if (!armed) { armed = true; rs.textContent = 'ほんとうに けす？ もういちど おす'; return; } try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* なし */ } ui.closeMenu(); this.restart(); }); r.appendChild(rs);
         b.appendChild(r);
       } },
     ];
@@ -332,7 +346,7 @@ class Game {
       const ctl = free && !ui.menu;
       if (ctl && btn.runHit) { inp.runOn = !inp.runOn; if (inp.runOn) inp.virt.down.delete('sneak'); } // しのびあしの ままだと はしれないので とく
       btn.run = inp.runOn && st.hunger > 0; ui.runState(inp.runOn, inp.virt.down.has('sneak'));
-      pl.update(dt, ctl ? inp : null, this.rig.yaw, this.env);
+      pl.canFly = !!(st.flags && st.flags.fly) && !this.rides.on; pl.air = AIR[this.area || 'town']; pl.airO = this.story.origin; pl.update(dt, ctl ? inp : null, this.rig.yaw, this.env);
       this.npcs.update(dt, this);
       if (this.auraFx && !ui.menu) this.auraFx.update(dt, this.camera);
       if (this.mode === 'play') for (const c of this.npcs.all()) {
@@ -355,14 +369,14 @@ class Game {
       if (!ui.menu) this.story.update(dt);
       this.env.update(st.clock, pl.pos, dt);
       const max = statsFor(st.lv).maxHp;
-      ui.status({ name: st.name, lv: st.lv, hp: Math.round(Math.min(st.hp, max)), maxHp: max, hunger: st.hunger, xp: st.xp, need: st.lv < MAX_LV ? xpNeed(st.lv) : 0 });
+      ui.status({ name: st.name, lv: st.lv, hp: Math.round(Math.min(st.hp, max)), maxHp: max, hunger: st.hunger, xp: st.xp, need: st.lv < maxLv(st) ? xpNeed(st.lv) : 0 });
       ui.clock(st.clock, st.day, this.env.night); ui.goal(this.story.currentGoal()); ui.helpOff = !!st.flags.sabaMet;
       this.audio.wet = this.live.wet; this.audio.update(dt, st.clock, false);
     }
-    this.live.update(dt);
+    this.live.update(dt); this.rides.update(dt); if (this.away === 'snow') this.story.snowTick(dt); if (this.story.mini) this.story.mini.tick(dt);
     // えんしゅつの あいだは、「ねこの め」でも じぶんの からだを うつす
     const ghost = this.rig.fp && !this.rig.cine; if (!!pl.cat.ghost !== ghost) pl.cat.setGhost(ghost);
-    this.myAura(dt);
+    this.myAura(dt); this.myWear();
     if (this.map.on) this.map.draw(dt);
     if (!this.map.ready) this.renderer.render(this.scene, this.camera); // ちずで かくれている あいだは やすむ
   }

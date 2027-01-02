@@ -3,16 +3,17 @@ import * as THREE from './three.js';
 import { clamp, lerp, damp, smooth } from './util.js';
 import { B, TAIL_N, TAIL_SEG, BODIES, SEXES, jointsOf, restJoints, buildCatSurface } from './catshape.js';
 import { COATS, FACES, coatMaterial, earMaterial, earGeometry, outlineMaterial, contactShadow, whiskerGeometry, lineColor } from './catlook.js';
+import { ANIMAL_COATS, KINDS, KIND_TAILS, dressKind } from './animals.js';
 export { COATS, FACES, BODIES, SEXES };
 
 const D2R = Math.PI / 180;
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 
 const _geos = {};
-function catGeometry(low, body, sex) {
-  const key = (low ? 'low-' : 'high-') + body + sex;
+function catGeometry(low, body, sex, kind) {
+  const key = (low ? 'low-' : 'high-') + body + sex + (kind || '');
   if (_geos[key]) return _geos[key];
-  const r = buildCatSurface(low ? 0.0058 : 0.004, body, sex);
+  const r = buildCatSurface(low ? 0.0058 : 0.004, body, sex, kind ? KINDS[kind].prims : null);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(r.positions, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(r.normals, 3));
@@ -63,7 +64,8 @@ const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 export class Cat {
   constructor(coatId = 'chatora', opts = {}) {
     this.coatId = coatId;
-    this.coat = COATS[coatId] || COATS.chatora;
+    this.coat = COATS[coatId] || ANIMAL_COATS[coatId] || COATS.chatora;
+    this.kind = KINDS[opts.kind] ? opts.kind : null; // ねこ いがいの どうぶつ（animals.js）
     this.bodyId = BODIES[opts.body] ? opts.body : 'normal';
     this.sexId = SEXES[opts.sex] ? opts.sex : 'm';
     this.faceId = FACES[opts.face] ? opts.face : 'pacchiri';
@@ -81,11 +83,12 @@ export class Cat {
     this.mat = coatMaterial(this.coat, this.faceId, seed, J);
     this.u = this.mat.userData.u;
     this.lineMat = outlineMaterial(lineColor(this.coat));
-    const geo = catGeometry(!!opts.low, this.bodyId, this.sexId);
+    const geo = catGeometry(!!opts.low, this.bodyId, this.sexId, this.kind);
     this.mesh = new THREE.SkinnedMesh(geo, this.mat);
     this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     const line = new THREE.SkinnedMesh(geo, this.lineMat);
     for (const m of [this.mesh, line]) { m.frustumCulled = false; this.group.add(m); m.bind(this.skeleton, new THREE.Matrix4()); }
+    if (this.kind && KINDS[this.kind].hide) this.mesh.visible = line.visible = false;
 
     this.blob = contactShadow(); this.blob.scale.set(0.24 + 0.07 * J.fat, 1, 0.46); this.blob.position.y = 0.006; this.group.add(this.blob);
 
@@ -131,7 +134,8 @@ export class Cat {
     const earMat = earMaterial(this.coat, seed);
     this.faceMats = [this.lineMat, earMat];
     this.ears = [];
-    for (const s of [1, -1]) {
+    if (this.kind) dressKind(this, this.kind, _earGeo, earMat, this.lineMat);
+    else for (const s of [1, -1]) {
       const eg = new THREE.Group();
       eg.position.set(s * (0.0475 + 0.002 * J.fat), 0.3665, 0.198).sub(hj);
       eg.rotation.set(-0.08, s * 0.3, -s * 0.4, 'YXZ');
@@ -142,7 +146,7 @@ export class Cat {
     const dark = this.coat.white < 0.2 && ['#3f3b43', '#4d3d38'].includes(this.coat.base);
     const wm = new THREE.MeshLambertMaterial({ color: dark ? '#cfc8d2' : '#ffffff', side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.12 });
     this.faceMats.push(wm);
-    head.add(new THREE.Mesh(whiskerGeometry(hj), wm));
+    if (!this.kind || KINDS[this.kind].whisker) head.add(new THREE.Mesh(whiskerGeometry(hj), wm));
     // 首輪（飼い猫になったら見せる）
     const cr = 0.057 + 0.008 * J.fat - 0.005 * J.thin;
     const col = new THREE.Mesh(new THREE.TorusGeometry(cr, 0.0062, 8, 28), new THREE.MeshToonMaterial({ color: '#c0392b' }));
@@ -355,7 +359,7 @@ export class Cat {
     }
 
     // しっぽ
-    let tgt = TAILS[s.tail] || TAILS.neutral, wrap = 0, swayAmp = 5, swayF = 1.6;
+    let tgt = TAILS[s.tail] || (this.kind && KIND_TAILS[KINDS[this.kind].tail]) || TAILS.neutral, wrap = 0, swayAmp = 5, swayF = 1.6;
     if (pose === 'arch') { tgt = TAILS.arch; swayAmp = 2; }
     else if (pose === 'sit' || pose === 'loaf' || pose === 'sleep') { tgt = TAILS.ground; wrap = pose === 'sit' ? 19 : 22; swayAmp = pose === 'sleep' ? 0 : 3; }
     else if (g > 1.5 && !s.tail) tgt = TAILS.run;

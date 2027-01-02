@@ -1,6 +1,7 @@
 // ちず：まちの 3Dモデルを まうえから うつして、ばしょの なまえ・じぶん・ともだちを かさねる
 import * as THREE from './three.js';
-import { CITY, ISLAND, CAST } from './npc.js';
+import { CAST } from './npc.js';
+import { CITY, ISLAND, ARENA, SNOW, CLOUD, ORIGIN, areaAt } from './areas.js';
 
 const $ = (id) => document.getElementById(id);
 const FONT = '"Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif';
@@ -9,10 +10,13 @@ const AREAS = {
   town: { name: 'ねこのまち', x0: -116, z0: -130, x1: 116, z1: 114, ppm: 6 },
   city: { name: 'ひかりまち', x0: CITY.x - 44, z0: CITY.z - 50, x1: CITY.x + 101, z1: CITY.z + 48, ppm: 9 },
   island: { name: 'ねこじま', x0: ISLAND.x - 52, z0: ISLAND.z - 42, x1: ISLAND.x + 52, z1: ISLAND.z + 54, ppm: 10 },
+  arena: { name: 'ぶとうじま', x0: ARENA.x - 54, z0: ARENA.z - 46, x1: ARENA.x + 54, z1: ARENA.z + 52, ppm: 10 },
+  snow: { name: 'ゆきやま', x0: SNOW.x - 58, z0: SNOW.z - 72, x1: SNOW.x + 58, z1: SNOW.z + 50, ppm: 9 },
+  cloud: { name: 'くもの くに', x0: CLOUD.x - 62, z0: CLOUD.z - 62, x1: CLOUD.x + 62, z1: CLOUD.z + 62, ppm: 9 },
 };
 // ひろすぎて まんなかに かくと わかりにくい ばしょは、だす いちを きめておく（null は かかない）
 const AT = { y_yama: [36, -106], r_higashi: [98, -66], r_kawa: [76, -44], r_dote: [65, 32], w_oka: [-80, -36], rail: null, street: [0, 0], north: [30, -37], south: [-4, 30], i_all: null, c2_east: null };
-const areaOf = (x) => (x > 250 ? 'city' : x < -250 ? 'island' : 'town');
+const areaOf = areaAt, SEEN = { city: 'cityIn', island: 'islandIn', arena: 'arenaIn', snow: 'snowIn', cloud: 'cloudIn' };
 
 export class MapView {
   constructor(g) {
@@ -33,12 +37,12 @@ export class MapView {
     const up = (e) => ptr.delete(e.pointerId); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); this.zoom(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
     const bt = (id, fn) => $(id).addEventListener('click', (e) => { e.currentTarget.blur(); fn(); });
-    bt('map-in', () => this.zoom(1.5)); bt('map-out', () => this.zoom(1 / 1.5)); bt('map-me', () => { this.show(areaOf(g.player.pos.x), true); g.audio.ui('move'); }); bt('map-close', () => g.ui.closeMenu());
+    bt('map-in', () => this.zoom(1.5)); bt('map-out', () => this.zoom(1 / 1.5)); bt('map-me', () => { this.show(areaOf(g.player.pos.x, g.player.pos.z), true); g.audio.ui('move'); }); bt('map-close', () => g.ui.closeMenu());
   }
 
   // ---- ひらく・とじる ----
   open() {
-    this.on = true; this.z = 0; $('map').hidden = false; this.show(areaOf(this.g.player.pos.x), true);
+    this.on = true; this.z = 0; $('map').hidden = false; this.show(areaOf(this.g.player.pos.x, this.g.player.pos.z), true);
     this.g.ui.openOver(this);
   }
   close() { this.on = false; this.ptr.clear(); $('map').hidden = true; }
@@ -51,10 +55,10 @@ export class MapView {
   fit() { const A = AREAS[this.area]; this.zMin = Math.min(((this.cv.clientWidth || innerWidth) - 20) / (A.x1 - A.x0), ((this.cv.clientHeight || innerHeight) - 20) / (A.z1 - A.z0)); }
   show(area, me) {
     const p = this.g.player.pos, A = AREAS[area]; this.area = area; this.hold = 2; this.dirty = true; this.fit();
-    if (me && areaOf(p.x) === area) { this.cx = p.x; this.cz = p.z; this.z = Math.max(this.z, this.zMin, 3.6); } else { this.cx = (A.x0 + A.x1) / 2; this.cz = (A.z0 + A.z1) / 2; this.z = this.zMin; }
-    const f = this.g.state.flags, here = areaOf(p.x), box = $('map-tabs'); box.textContent = '';
+    if (me && areaOf(p.x, p.z) === area) { this.cx = p.x; this.cz = p.z; this.z = Math.max(this.z, this.zMin, 3.6); } else { this.cx = (A.x0 + A.x1) / 2; this.cz = (A.z0 + A.z1) / 2; this.z = this.zMin; }
+    const f = this.g.state.flags, here = areaOf(p.x, p.z), box = $('map-tabs'); box.textContent = '';
     for (const k in AREAS) {
-      if (k !== here && ((k === 'city' && !f.cityIn) || (k === 'island' && !f.islandIn))) continue;
+      if (k !== here && SEEN[k] && !f[SEEN[k]]) continue;
       const b = document.createElement('button'); b.type = 'button'; b.textContent = AREAS[k].name; b.classList.toggle('sel', k === area);
       b.addEventListener('click', () => { this.g.audio.ui('move'); this.show(k, true); }); box.appendChild(b);
     }
@@ -68,13 +72,14 @@ export class MapView {
   // ---- まうえから うつす（エリアごとに 1かいだけ） ----
   shoot(area) {
     const g = this.g, R = g.renderer, S = g.scene, T = g.town, env = g.env, L = g.live, A = AREAS[area], ppm = A.ppm;
-    const grp = area === 'town' ? T.group : T[area].group, ox = area === 'city' ? CITY.x : area === 'island' ? ISLAND.x : 0;
+    T.need(area); const grp = area === 'town' ? T.group : T[area].group, ox = ORIGIN[area].x;
     const out = document.createElement('canvas'); out.width = Math.round((A.x1 - A.x0) * ppm); out.height = Math.round((A.z1 - A.z0) * ppm);
     const ctx = out.getContext('2d'), pr = R.getPixelRatio(), el = R.domElement, css = Math.floor(Math.min(el.width, el.height) / pr), px = Math.floor(css * pr), m = px / ppm;
     // まちと うみと ひかり だけに する
-    const vis = S.children.map((o) => [o, o.visible]), keep = new Set([grp, L.land]);
+    const vis = S.children.map((o) => [o, o.visible]), keep = new Set(area === 'cloud' ? [grp] : [grp, L.land]);
     // うみは ひかりの てりかえしが ないように、ひらたい いろで ぬる
     const sea = new THREE.Mesh(L.sea.geometry, new THREE.MeshBasicMaterial({ color: '#1fb2f2', fog: false, toneMapped: false })); sea.scale.copy(L.sea.scale); sea.rotation.copy(L.sea.rotation); sea.position.copy(L.sea.position); sea.position.x = ox;
+    if (area === 'cloud') { sea.geometry = new THREE.PlaneGeometry(600, 600); sea.scale.setScalar(1); sea.rotation.set(-Math.PI / 2, 0, 0); sea.position.set(ox, -40, ORIGIN.cloud.z); sea.material.color.set('#7cc8f6'); }
     for (const o of S.children) if (!o.isLight) o.visible = keep.has(o);
     S.add(sea);
     const lx = L.land.position.x, sc = env.sun.shadow.camera, old = [sc.left, sc.right, sc.top, sc.bottom], ind = env.indoor, wet = env.wet, tm = env.time;
@@ -99,7 +104,7 @@ export class MapView {
   labels(area) {
     const L = [];
     for (const q of this.g.town.zones) {
-      const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2; if (areaOf(cx) !== area || AT[q.id] === null) continue;
+      const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2; if (areaOf(cx, cz) !== area || AT[q.id] === null) continue;
       const at = AT[q.id] || [cx, cz], small = q.y0 !== undefined;
       if (L.some((l) => l.name === q.name && Math.hypot(l.x - at[0], l.z - at[1]) < 50)) continue; // おなじ なまえが ちかくに あれば ひとつだけ
       L.push({ name: q.name, x: at[0], z: at[1], small, w: (small ? 0 : 1e5) + (q.x1 - q.x0) * (q.z1 - q.z0) });
@@ -132,10 +137,10 @@ export class MapView {
     const put = (x, y, w, h) => { for (const d of [0, -14, 14, -24, 24, -34, 34]) if (free(x - w / 2, y + d - h / 2, w, h)) return y + d; return free(x - w / 2, y - h / 2, w, h, true) ? y : null; };
     const text = (t, x, y, col) => { c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,0.95)'; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    const pl = g.player, me = areaOf(pl.pos.x) === this.area; if (me) used.push([X(pl.pos.x) - 15, Y(pl.pos.z) - 15, 30, 30]);
+    const pl = g.player, me = areaOf(pl.pos.x, pl.pos.z) === this.area; if (me) used.push([X(pl.pos.x) - 15, Y(pl.pos.z) - 15, 30, 30]);
     const big = W > 760 ? 15 : 13;
-    const [spots, got] = this.area === 'city' ? [g.town.city.spots, st.cspots] : this.area === 'island' ? [g.town.island.spots, st.ispots || {}] : [g.town.spots, st.spots];
-    const stars = spots.filter((q) => got[q.id]), cats = Object.keys(g.npcs.cats).filter((id) => { const k = g.npcs.cats[id]; return k.active && CAST[id] && (st.rel[id] !== undefined || st.daily['t_' + id]) && areaOf(k.pos.x) === this.area; });
+    const [spots, got] = this.area === 'city' ? [g.town.city.spots, st.cspots] : this.area === 'island' ? [g.town.island.spots, st.ispots || {}] : this.area === 'town' ? [g.town.spots, st.spots] : [g.town[this.area].spots, st.xspots || {}];
+    const stars = spots.filter((q) => got[q.id]), cats = Object.keys(g.npcs.cats).filter((id) => { const k = g.npcs.cats[id]; return k.active && CAST[id] && (st.rel[id] !== undefined || st.daily['t_' + id]) && areaOf(k.pos.x, k.pos.z) === this.area; });
     for (const q of stars) marks.push([X(q.x), Y(q.z)]); for (const id of cats) marks.push([X(g.npcs.cats[id].pos.x), Y(g.npcs.cats[id].pos.z)]);
     for (const q of s.labels) {
       if (q.small && z < 5) continue;

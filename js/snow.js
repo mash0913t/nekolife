@@ -1,0 +1,58 @@
+// ゆきやま おんせんむら：ロープウェイで いく、ゆきの むら
+import { rgb } from './geom.js';
+
+export function buildSnow(K) {
+  const { bt, box, flat, cyl, hcyl, sph, house, gable, sign, bench, crate, paperLantern, C, rr, col, mat4 } = K;
+  const P = {}, rooms = [], SNOW = rgb('#f6fbff'), SHADE = rgb('#dcebf8'), ICE = rgb('#b4e0fa'), ROCK = rgb('#8a94a4'), RED = rgb('#e0404a');
+  const snowBox = (x0, y0, z0, x1, y1, z1, c = SNOW) => box('plain', x0, y0, z0, x1, y1, z1, c);
+  const rock = (x, z, s, h = s * 0.8, y = 0) => { box('stone', x - s, y - 0.4, z - s * 0.8, x + s, y + h, z + s * 0.8, ROCK); sph('plain', x, y + h, z, s * 1.02, s * 0.42, s * 0.82, SNOW); col.dome(x, y + h, z, s * 1.02, s * 0.42, s * 0.82); };
+  const slope = (k, x0, z0, x1, z1, h0, h1, c) => { bt(k).slab([x0, h0, z0], [x1, h0, z0], [x1, h1, z1], [x0, h1, z1], 0.12, { c }); col.ramp(x0, z0, x1, z1, 'z', h0, h1, 0.16); };
+  const fir = (x, z, h = 5, y = 0) => { cyl('bark', x, y, z, 0.16, h * 0.3, null, { seg: 8 }); for (let i = 0; i < 4; i++) { const r = h * 0.3 * (1 - i * 0.21), yy = y + h * (0.2 + i * 0.19), q = h * 0.3; bt('plain').add(new K.Cone(r, q, 9), mat4(x, yy + q / 2, z), { c: rgb('#2f7a58', 0.9 + i * 0.07) }); bt('plain').add(new K.Cone(r * 0.72, q * 0.6, 9), mat4(x, yy + q * 0.74, z), { c: SNOW }); } };
+  // ---- じめん（ゆき） ----
+  box('plain', -62, -1.2, -74, 62, 0, 52, SNOW); flat('plain', -3, -18, 3, 30, 0.008, SHADE); flat('plain', -24, 8, 24, 12, 0.009, SHADE);
+  for (let i = 0; i < 46; i++) { const a = (i / 46) * Math.PI * 2, x = Math.cos(a) * 57, z = -10 + Math.sin(a) * 58; if (z > 40 && Math.abs(x) < 10) continue; sph('plain', x, 0, z, rr(3, 5.5), rr(1.6, 4), rr(3, 5), i % 3 ? SNOW : SHADE); fir(x * 0.93, -10 + (z + 10) * 0.93, rr(5, 8)); }
+  for (const s of [-1, 1]) { col.box(s > 0 ? 56 : -62, 0, -74, s > 0 ? 62 : -56, 4, 52); } col.box(-62, 0, 47, 62, 4, 52); col.box(-62, 0, -78, 62, 22, -72);
+
+  // ---- ロープウェイの えき（みなみ） ----
+  box('planks', -5, 0, 32, 5, 0.3, 42, C.wood); for (let i = 0; i < 2; i++) box('planks', -2, 0, 31.2 + i * 0.4, 2, 0.1 + i * 0.1, 31.6 + i * 0.4, C.woodLight); box('boards', -5, 0.3, 41.6, 5, 3.2, 42, rgb('#b87848')); for (const s of [-1, 1]) { box('boards', s * 5 - 0.1, 0.3, 36, s * 5 + 0.1, 3.2, 42, rgb('#b87848')); cyl('bark', s * 4.8, 0.3, 32.3, 0.14, 2.9, C.woodDark, { seg: 8 }); }
+  gable(-5, 32, 5, 42, 3.2, { mat: 'plain', tint: SNOW, ridge: 'z', pitch: 0.55, over: 0.7, wallMat: 'boards', wallTint: rgb('#b87848') }); sign('ゆきやま えき', [[-1.9, 3.3, 31.96], [1.9, 3.3, 31.96], [1.9, 3.95, 31.96], [-1.9, 3.95, 31.96]].map(([x, y, z]) => [-x, y, z]), { bg: '#2b5aa0', fg: '#ffffff', w: 512, h: 88, glow: true });
+  P.sGondola = { x: 2.2, y: 0.3, z: 36.5 }; P.sArrive = { x: 0, y: 0.3, z: 34, yaw: Math.PI }; P.kakari = { x: -3.2, y: 0.3, z: 34.5, yaw: 1.2 }; bench(-3.9, 38.5, 'z', 0.3);
+
+  // ---- むら ----
+  const H = (o) => { house({ roof: 'plain', roofTint: '#f6fbff', wallMat: 'boards', wall: '#b07a50', pitch: 0.62, over: 0.7, floors: 1, ...o }); };
+  H({ x0: -24, x1: -12, z0: 13, z1: 22, floors: 2, ridge: 'x', door: { side: 'n', at: 0.5 } }); H({ x0: 12, x1: 20, z0: 14, z1: 21, ridge: 'z', door: { side: 'n', at: 0.5 }, wall: '#8a5a40' }); H({ x0: 26, x1: 34, z0: 12, z1: 20, ridge: 'x', door: { side: 'n', at: 0.5 }, wall: '#c08a5a' }); H({ x0: -38, x1: -30, z0: 12, z1: 19, ridge: 'z', door: { side: 'n', at: 0.5 }, wall: '#9a6a48' });
+  sign('おんせんやど ゆきみ', [[-15.2, 2.6, 12.95], [-20.8, 2.6, 12.95], [-20.8, 3.2, 12.95], [-15.2, 3.2, 12.95]], { bg: '#3a2a20', fg: '#ffe6b0', w: 512, h: 58, glow: true }); for (const x of [-20.6, -15.4]) paperLantern(x, 2.1, 12.6, C.red);
+  sign('おみやげ', [[14.6, 2.5, 13.95], [17.4, 2.5, 13.95], [17.4, 3.0, 13.95], [14.6, 3.0, 13.95]].map(([x, y, z]) => [32 - x, y, z]), { bg: '#fff6dc', fg: '#a02a1a', w: 256, h: 46, glow: true });
+  P.okami = { x: -14.0, y: 0.02, z: 11.6, yaw: Math.PI }; box('planks', -13.4, 0, 10.4, -11.4, 0.5, 11.2, C.woodLight); cyl('metal', -12.4, 0.5, 10.8, 0.3, 0.3, C.steel, { seg: 14 }); cyl('plain', -12.4, 0.8, 10.8, 0.26, 0.01, WHITEISH(rgb), { seg: 14, col: false }); sign('あまざけ', [[-11.6, 0.1, 10.38], [-13.2, 0.1, 10.38], [-13.2, 0.44, 10.38], [-11.6, 0.44, 10.38]], { bg: '#ffffff', fg: '#a02a1a', w: 256, h: 56 }); P.sAmazake = { x: -12.4, y: 0.02, z: 9.6 };
+  // つらら
+  for (let i = 0; i < 12; i++) bt('glossy').add(new K.Cone(0.07, 0.5 + (i % 3) * 0.2, 6), mat4(12.6 + i * 0.62, 2.55, 13.2, Math.PI, 0, 0), { c: ICE }); P.sTsurara = { x: 18.4, y: 0.02, z: 12.4 };
+  for (const [x, z] of [[-4, 24], [4, 18], [-4, 4], [4, -4], [-4, -12]]) { cyl('bark', x, 0, z, 0.07, 2.4, C.woodDark, { seg: 6 }); paperLantern(x, 2.55, z, rgb('#ffb040')); sph('plain', x, 2.86, z, 0.2, 0.08, 0.2, SNOW); }
+
+  // ---- ろてんぶろ（にし） ----
+  const ox = -28, oz = -6; for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; rock(ox + Math.cos(a) * 5.4, oz + Math.sin(a) * 4.4, rr(0.5, 0.8), 0.26); } col.box(ox - 5, -0.2, oz - 4, ox + 5, 0.06, oz + 4); for (const k of [0.45, 0.8, 1.15]) flat('stone', ox - Math.cos(k) * 5.1, oz - Math.sin(k) * 4.1, ox + Math.cos(k) * 5.1, oz + Math.sin(k) * 4.1, 0.05 + k * 0.002, rgb('#8aa0a8')); for (const k of [0.35, 0.75, 1.1, 1.35]) bt('water').box(ox - Math.cos(k) * 5.3, 0.07, oz - Math.sin(k) * 4.3, ox + Math.cos(k) * 5.3, 0.2 - k * 0.004, oz + Math.sin(k) * 4.3, { c: rgb('#a8f0e8') });
+  P.sOnsen = { x: ox + 1.5, y: 0.08, z: oz + 1.5 }; P.sSteam = { x: ox, y: 0.3, z: oz }; sign('ろてんぶろ', [[-22.3, 1.3, -1.2], [-20.7, 1.3, -1.2], [-20.7, 1.75, -1.2], [-22.3, 1.75, -1.2]], { bg: '#2b5aa0', fg: '#ffffff', w: 256, h: 72, two: true }); cyl('bark', -21.5, 0, -1.25, 0.06, 1.8, C.woodDark, { seg: 6 });
+
+  // ---- こおった みずうみ（きたにし） ----
+  flat('glossy', -48, -44, -18, -20, 0.012, ICE); for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; sph('plain', -33 + Math.cos(a) * 16, 0, -32 + Math.sin(a) * 13, rr(1.2, 2), rr(0.2, 0.5), rr(1, 1.8), SNOW); } cyl('plain', -33, 0.01, -32, 0.5, 0.012, rgb('#1a4a78'), { seg: 20, col: false }); for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28; sph('plain', -33 + Math.cos(a) * 0.62, 0.02, -32 + Math.sin(a) * 0.62, 0.16, 0.1, 0.16, SNOW); } crate(-34.4, -31.4, 0.01, C.blue); P.sWakasagi = { x: -32.2, y: 0.02, z: -31.4 }; P.sIce = { x: -26, y: 0.02, z: -28 };
+
+  // ---- そりの おか（きたひがし）と ゆきおとこの ほらあな ----
+  const T = 11; slope('plain', 8, -56, 24, -20, T, 0, SNOW); snowBox(-30, 0, -73, 34, T, -56); snowBox(24, 0, -56, 34, T, -44, SHADE); for (let i = 0; i < 11; i++) snowBox(4.4, 0, -56 + i * 3.1, 8, T - i * 1.0, -52.9 + i * 3.1, i % 2 ? SHADE : SNOW); snowBox(4.4, 0, -21.9, 8, 0.5, -20.4, SHADE);
+  for (const x of [8.1, 23.9]) for (let i = 0; i < 9; i++) { const t = i / 8, z = -20 - 36 * t; cyl('bark', x, T * t, z, 0.05, 0.9, i % 2 ? RED : rgb('#3a7ae8'), { seg: 6, col: false }); }
+  P.sSoriTop = { x: 16, y: T, z: -57.4 }; P.sSoriEnd = { x: 16, y: 0.02, z: -15 }; sign('そりすべり', [[14.6, T + 1.1, -60], [17.4, T + 1.1, -60], [17.4, T + 1.7, -60], [14.6, T + 1.7, -60]], { bg: '#e0404a', fg: '#ffffff', w: 256, h: 56, two: true }); cyl('bark', 16, T, -60.06, 0.06, 1.1, C.woodDark, { seg: 6 }); for (let i = 0; i < 3; i++) { box('planks', 18.6 + i * 0.9, T, -59, 19.2 + i * 0.9, T + 0.14, -57.6, rgb(['#e04a4a', '#4a8ae0', '#f0b030'][i])); }
+  // ほらあな（おかの うえの にし）
+  const cx = -18, cz = -66; snowBox(cx - 7, T, cz - 6, cx + 7, T + 3.4, cz - 4.6, SHADE); snowBox(cx - 7, T, cz - 6, cx - 5.4, T + 3.4, cz + 4, SHADE); snowBox(cx + 5.4, T, cz - 6, cx + 7, T + 3.4, cz + 4, SHADE); snowBox(cx - 7, T, cz + 2.6, cx - 1.8, T + 3.4, cz + 4, SHADE); snowBox(cx + 1.8, T, cz + 2.6, cx + 7, T + 3.4, cz + 4, SHADE); snowBox(cx - 7, T + 3.2, cz - 6, cx + 7, T + 4.4, cz + 4, SNOW); sph('plain', cx, T + 4.2, cz - 1, 7.6, 2.0, 5.6, SNOW); bt('plain').box(cx - 1.8, T + 2.5, cz + 2.6, cx + 1.8, T + 3.2, cz + 4, { c: SHADE });
+  flat('plain', cx - 5.4, cz - 4.6, cx + 5.4, cz + 2.6, T + 0.01, ICE); for (const [x, z, h] of [[-4.6, -3.8, 1.4], [4.4, -3.6, 1.8], [4.6, 1.2, 1.0], [-4.7, 0.8, 0.9]]) bt('glow').add(new K.Cone(0.3, h, 6), mat4(cx + x, T + h / 2, cz + z), { c: rgb('#90e0ff') }); rooms.push({ id: 'sCave', x0: cx - 7, x1: cx + 7, z0: cz - 6, z1: cz + 4, y0: T - 0.1, y1: T + 3.2, lx: cx, ly: T + 2.2, lz: cz - 1, cool: 1, dim: 0.8 });
+  P.yukioCave = { x: cx, y: T, z: cz - 2.6 }; P.sCaveDoor = { x: cx, y: T, z: cz + 5.4 }; P.sView = { x: 26, y: T, z: -48 }; bench(29, -46.5, 'x', T); for (const [x, z] of [[-26, -60], [-4, -70], [4, -66], [30, -66], [-27, -70]]) fir(x, z, 6, T);
+
+  // ---- かまくら・ゆきだるま・ゆきがっせん（ひがし） ----
+  const kx = 30, kz = -4, kr = 2.3; { const g = new K.Sphere(1, 26, 12, 0.36, Math.PI * 2 - 0.72, 0, Math.PI / 2), g2 = g.clone(); g2.scale(-1, 1, 1); bt('plain').add(g, mat4(kx, 0, kz, 0, Math.PI, 0, kr, kr * 0.92, kr), { c: SNOW }); bt('plain').add(g2, mat4(kx, 0, kz, 0, 0, 0, kr * 0.88, kr * 0.8, kr * 0.88), { c: SHADE });
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; if (Math.cos(a + Math.PI) > 0.93) continue; const x = kx + Math.cos(a) * 2.02, z = kz + Math.sin(a) * 2.02; col.box(x - 0.42, 0, z - 0.42, x + 0.42, 1.35, z + 0.42, { nocam: true }); } col.box(kx - 1.5, 1.5, kz - 1.5, kx + 1.5, 2.1, kz + 1.5, { nocam: true }); box('planks', kx + 0.5, 0, kz - 0.5, kx + 1.2, 0.3, kz + 0.5, C.woodLight); cyl('glow', kx + 0.85, 0.3, kz, 0.1, 0.16, rgb('#ffb040'), { seg: 10, col: false }); rooms.push({ id: 'sKama', x0: kx - 2, x1: kx + 2, z0: kz - 2, z1: kz + 2, y0: -0.1, y1: 1.5, lx: kx, ly: 1.1, lz: kz, warm: 1 }); P.sKama = { x: kx - 0.3, y: 0.02, z: kz }; P.sKamaDoor = { x: kx - 3, y: 0.02, z: kz }; }
+  for (let i = 0; i < 6; i++) { const s = i < 3 ? -1 : 1, z = 27 + (i % 3) * 3.4; snowBox(26 + s * 5 - 0.35, 0, z - 1.1, 26 + s * 5 + 0.35, 0.55, z + 1.1, SHADE); } P.sGassen = { x: 26, y: 0.02, z: 29.5 }; for (let i = 0; i < 12; i++) sph('plain', 22 + rr(-0.5, 0.5), 0.1 + (i % 3) * 0.13, 33 + rr(-0.5, 0.5), 0.12, 0.12, 0.12, SNOW);
+  P.sDaruma = { x: -8, y: 0.02, z: 0 }; P.sAshiato = { x: -44, y: 0.02, z: 4 }; for (let i = 0; i < 9; i++) { const x = -40 - i * 0.9, z = 6 - i * 0.55 + (i % 2) * 0.5; cyl('plain', x, 0.005, z, 0.3, 0.008, rgb('#a8c4dc'), { seg: 10, col: false }); } P.sKe = { x: 38, y: 0.02, z: -18 }; rock(39.4, -18.6, 1.3, 1.1); sph('cloth', 38.2, 0.16, -17.9, 0.22, 0.14, 0.2, SNOW);
+  for (const [x, z, h] of [[-44, 24, 6], [-28, 27, 5], [40, 26, 6], [22, 4, 5], [-10, -22, 6], [-14, -48, 6], [-46, -8, 7], [44, -2, 6], [46, -34, 7], [38, -42, 6], [8, 26, 5], [-10, 27, 5.5]]) fir(x, z, h);
+  hcyl('bark', -8, 0.24, -15, 0.24, 4, 'x', null); col.box(-10, 0, -15.24, -6, 0.48, -14.76); sph('plain', -8, 0.46, -15, 1.9, 0.07, 0.2, SNOW);
+  return { P, rooms, b: [-64, -76, 64, 54],
+    spots: [{ id: 's_view', name: 'ゆきやまの てっぺん', x: 29, y: T, z: -50, r: 4 }, { id: 's_kama', name: 'かまくらの なか', x: kx - 0.3, y: 0, z: kz, r: 1 }, { id: 's_cave', name: 'こおりの ほらあな', x: cx, y: T, z: cz - 2, r: 3 }, { id: 's_lake', name: 'こおった みずうみの まんなか', x: -33, y: 0.02, z: -32, r: 2 }, { id: 's_yado', name: 'やどの やね', x: -18, y: 7, z: 17.5, r: 4, hi: 1 }],
+    zones: [{ id: 's_eki', name: 'ゆきやま えき', x0: -7, z0: 30, x1: 7, z1: 46 }, { id: 's_furo', name: 'ろてんぶろ', x0: -35, z0: -13, x1: -20, z1: 1 }, { id: 's_lake', name: 'こおった みずうみ', x0: -50, z0: -46, x1: -16, z1: -18 }, { id: 's_cave', name: 'こおりの ほらあな', x0: -26, z0: -73, x1: -10, z1: -58, y0: T - 1, y1: 30 }, { id: 's_top', name: 'ゆきやまの うえ', x0: -30, z0: -73, x1: 36, z1: -43, y0: T - 1, y1: 30 }, { id: 's_sori', name: 'そりの おか', x0: 4, z0: -56, x1: 26, z1: -14 }, { id: 's_kama', name: 'かまくら', x0: 26, z0: -8, x1: 35, z1: 0 }, { id: 's_mura', name: 'おんせんむら', x0: -40, z0: 0, x1: 38, z1: 30 }, { id: 's_all', name: 'ゆきやま', x0: -64, z0: -76, x1: 64, z1: 54 }] };
+}
+const WHITEISH = (rgb) => rgb('#fff4e4');

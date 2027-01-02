@@ -3,6 +3,8 @@ import * as THREE from './three.js';
 import { Cat } from './cat.js';
 import { Mover } from './player.js';
 import { clamp, damp, angDiff, rand, pick } from './util.js';
+import { CITY, ISLAND } from './areas.js';
+import { wear } from './wear.js';
 
 // ---- ねこ の とうじょう人物 ----
 // like: すきな おくりもの／romance: カップルに なれる
@@ -66,8 +68,7 @@ export const CAST = {
 // いばしょ：[x, y, z, 向き, ひろさ, しせい]
 const A = (x, y, z, yaw = 0, r = 2, poses = ['sit', 'stand', 'loaf']) => ({ x, y, z, yaw, r, poses });
 // ひかりまちの ばしょ（まちの まんなかからの きょり）
-export const CITY = { x: 500, z: -200 };
-export const ISLAND = { x: -500, z: 400 }; // おきの ねこじま（ふねで わたる）
+export { CITY, ISLAND };
 const H = (x, y, z, ...a) => A(x + CITY.x, y, z + CITY.z, ...a);
 const I = (x, y, z, ...a) => A(x + ISLAND.x, y, z + ISLAND.z, ...a);
 export const ANCHORS = {
@@ -138,7 +139,8 @@ export class NpcCat {
   constructor(id, game) {
     const def = (this.def = CAST[id]);
     this.id = id; this.name = def.name; this.game = game;
-    this.cat = new Cat(def.coat, { seed: def.seed, scale: def.scale || 1, low: true, body: def.body, face: def.face, sex: def.sex });
+    this.cat = new Cat(def.coat, { seed: def.seed, scale: def.scale || 1, low: true, body: def.body, face: def.face, sex: def.sex, kind: def.kind });
+    if (def.wear) wear(this.cat, def.wear, { color: def.wc });
     if (def.collar) this.cat.setCollar(def.collar);
     this.m = new Mover(game.town.col); this.m.size = def.scale || 1;
     this.active = false; this.mode = 'idle'; this.pose = 'sit'; this.t = rand(1, 5); this.anchor = null; this.anchorKey = '';
@@ -391,8 +393,8 @@ export class Human {
 export class Npcs {
   constructor(game) {
     this.game = game; this.cats = {}; this.people = {}; this.walkers = []; this.tick = 0; game.audio.cast = CAST;
-    for (const id in CAST) this.cats[id] = new NpcCat(id, game);
-    for (const id in PEOPLE) this.people[id] = new Human(id, PEOPLE[id], game);
+    for (const id in CAST) if (!CAST[id].area) this.cats[id] = new NpcCat(id, game);
+    for (const id in PEOPLE) if (!PEOPLE[id].area) this.people[id] = new Human(id, PEOPLE[id], game);
     this.people.gen.reach = this.people.taisho.reach = 1.6; this.people.fuwa.reach = 0.9; this.people.dagashi.reach = 1.4; this.people.yaki.reach = 0.6; for (const id of ['mas', 'hon', 'ban', 'ten', 'kacho']) this.people[id].reach = 0.7; for (const id of ['pan', 'mitsu', 'miyu', 'kasa']) this.people[id].reach = 0.7; for (const id of ['shinbun', 'taiso']) this.people[id].reach = 1.0; for (const id of ['ramen', 'konbi', 'annai']) this.people[id].reach = 1.0;
     WALKERS.forEach((d, i) => {
       const h = new Human('walker' + i, d, game);
@@ -405,6 +407,11 @@ export class Npcs {
       h.place(d.z ? (a + b) / 2 : i % 2 ? a + 20 * i : b - 14 * i, 0.02, z, 0); this.walkers.push(h);
     });
   }
+  // はじめて いく ばしょの どうぶつと ひとを つくる
+  need(area) {
+    for (const id in CAST) if (CAST[id].area === area && !this.cats[id]) this.cats[id] = new NpcCat(id, this.game);
+    for (const id in PEOPLE) if (PEOPLE[id].area === area && !this.people[id]) { this.people[id] = new Human(id, PEOPLE[id], this.game); this.people[id].reach = 0.8; }
+  }
   all() { return Object.values(this.cats); }
   // いちばん ちかい はなしあいて
   nearest(p, maxD = 1.25) {
@@ -415,7 +422,7 @@ export class Npcs {
   }
   update(dt, g) {
     const clock = g.state.clock, out = clock > 7 && clock < 19.5 && g.live.wet < 0.5 && !g.live.ride && !this.empty;
-    for (const h of this.walkers) { const on = out && !g.islandOn && !!h.city === !!g.cityOn; if (h.active !== on) h.show(on); h.update(dt, g); }
+    for (const h of this.walkers) { const on = out && !g.islandOn && !g.away && !!h.city === !!g.cityOn; if (h.active !== on) h.show(on); h.update(dt, g); }
     for (const id in this.people) this.people[id].update(dt, g);
     for (const id in this.cats) this.cats[id].update(dt, g);
   }

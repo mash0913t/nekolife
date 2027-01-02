@@ -58,6 +58,16 @@ export class Sound {
     b.copyToChannel(w, 0); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(this.out); s.start(c.currentTime + at);
   }
   // その たかさの ねこは だれか → こえの たち。1 ちょうどは じぶん
+  // ねこ いがいの なきごえ：10 いぬ・11 とり・12 ちいさい どうぶつ・13 ぶた・14 ロボット・15 のんびり
+  beast(k, len = 0.7, vol = 0.14) {
+    const q = Math.floor(k), h = 1 + (k - q) * 0.6;
+    if (q === 10) for (let i = 0; i < 2; i++) { const at = i * 0.2; this.tone(330 * h, 0.13, { to: 170 * h, type: 'sawtooth', lp: 1300, vol: vol * 0.9, at }); this.noise(0.06, { type: 'bandpass', f: 800 * h, vol: vol * 0.5, at }); }
+    else if (q === 11) for (let i = 0; i < 3; i++) this.tone(2100 + i * 260, 0.09, { to: 2900, vol: vol * 0.5, at: i * 0.11 });
+    else if (q === 12) for (let i = 0; i < 2; i++) this.tone(1500 * h, 0.07, { to: 2100 * h, type: 'triangle', vol: vol * 0.5, at: i * 0.1 });
+    else if (q === 13) for (let i = 0; i < 2; i++) { const at = i * 0.17; this.tone(150 * h, 0.14, { to: 110 * h, type: 'sawtooth', lp: 700, vol, at }); this.noise(0.12, { type: 'bandpass', f: 420, vol: vol * 0.7, at }); }
+    else if (q === 14) [880, 1175, 660].forEach((f, i) => this.tone(f, 0.09, { type: 'square', lp: 2600, vol: vol * 0.3, at: i * 0.12 }));
+    else this.tone(190 * h, Math.max(0.5, len), { to: 150 * h, type: 'triangle', vol: vol * 0.9 });
+  }
   styleOf(pitch) {
     if (pitch === 1) return STYLES[this.me] ? this.me : 'suzu';
     if (pitch >= 1.45) return 'koneko';
@@ -68,6 +78,7 @@ export class Sound {
   // にゃー（pitch: 声の高さ、len: 長さ、call: なきかた。なければ その ねこらしい なきかたを えらぶ）
   meow(pitch = 1, len = 1, vol = 0.2, call = null) {
     const c = this.ctx; if (!c) return;
+    if (pitch >= 10) return this.beast(pitch, len, vol);
     const style = this.styleOf(pitch), S = STYLES[style], p = pitch === 1 ? S.p : pitch;
     if (!call) { // おなじ なきかたを つづけない
       const all = len >= 0.85 ? S.long : S.short, L = all.filter((x) => x !== this.last[style]), pool = L.length ? L : all;

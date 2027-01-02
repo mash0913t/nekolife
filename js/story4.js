@@ -4,6 +4,7 @@ import * as THREE from './three.js';
 import { CAST, ANCHORS, CITY, ISLAND } from './npc.js';
 import { clamp, pick } from './util.js';
 import { KINGS } from './story3.js';
+import { ORIGIN, AWAY } from './areas.js';
 
 export const CITY_CATS = ['jazz', 'coco', 'ginji', 'kohaku', 'dobu'];
 export const PEOPLE4 = [['yui', 'ユイ', 'yuiMet'], ['taisho', 'すしやの たいしょう', 'taishoMet'], ['fuwa', 'ふわりさん', 'fuwaMet']];
@@ -34,13 +35,14 @@ export const TripStory = {
   setCity(on) { this.setArea(on ? 'city' : 'town'); },
   // まち（town）・ひかりまち（city）・ねこじま（island）の 3つから、いる ところだけ みせる
   setArea(a) {
-    const g = this.g, T = g.town, L = g.live; if ((g.area || 'town') === a && g.cityOn !== undefined) return; g.area = a; g.cityOn = a === 'city'; g.islandOn = a === 'island';
+    const g = this.g, T = g.town, L = g.live; if ((g.area || 'town') === a && g.cityOn !== undefined) return; g.area = a; g.cityOn = a === 'city'; g.islandOn = a === 'island'; g.away = AWAY.includes(a) ? a : null; const fd = this.st && this.st.follower && CAST[this.st.follower]; if (fd && fd.area) g.npcs.need(fd.area);
+    if (g.away) { T.need(a); g.npcs.need(a); } for (const k of AWAY) if (T[k]) T[k].group.visible = a === k; this.origin = ORIGIN[a];
     T.group.visible = a === 'town'; T.city.group.visible = a === 'city'; if (T.island) T.island.group.visible = a === 'island';
-    const o = a === 'city' ? CITY : a === 'island' ? ISLAND : { x: 0, z: 0 };
+    const o = ORIGIN[a];
     g.env.hills.position.set(o.x, 0, o.z); g.env.hills.updateMatrixWorld(true);
-    if (this.props) this.props.visible = a === 'town'; if (L.boat) L.boat.visible = a !== 'city';
+    if (this.props) this.props.visible = a === 'town'; if (L.boat) L.boat.visible = a === 'town' || a === 'island';
     L.boatAt = a === 'island' && T.points.iBoat ? { x: T.points.iBoat.x, z: T.points.iBoat.z, yaw: Math.PI / 2 } : null;
-    L.sea.position.x = L.land.position.x = o.x;
+    L.sea.position.x = L.land.position.x = o.x; L.sea.visible = a !== 'cloud'; L.land.visible = a !== 'cloud' && a !== 'arena'; g.env.hills.visible = a !== 'cloud'; g.env.snowy = a === 'snow'; L.land.material.color.set(a === 'snow' ? '#eef6ff' : '#7ccc50'); this.areaSet(a);
   },
   bring(x, y, z, yaw) { // ついてきている ねこも いっしょに
     const g = this.g; g.player.m.place(x, y, z, yaw); g.player.pose = 'stand'; let i = 0;
@@ -59,7 +61,7 @@ export const TripStory = {
       { p: P.cafeNap, r: 0.8, label: 'クッションで ねる', show: here, fn: () => this.sleep('クッション') },
       { p: { x: CITY.x + 26.5, y: 3.39, z: CITY.z - 20.6 }, r: 0.8, label: 'やねの クッションで ねる', show: here, fn: () => this.sleep('クッション') },
       { p: P.fountain, r: 3.4, label: 'みずを のむ', show: here, fn: () => this.evDrink() },
-      ...this.objs5(), ...this.objs6(), ...this.objs7(), ...this.objs8(), ...this.objs9(), ...this.objs10(), ...this.objs11(),
+      ...this.objs5(), ...this.objs6(), ...this.objs7(), ...this.objs8(), ...this.objs9(), ...this.objs10(), ...this.objs11(), ...this.objsN(),
     ];
   },
 
@@ -71,7 +73,7 @@ export const TripStory = {
       ['ひかりタワーの てんぼうだいで けしきを ながめる', !!f.cityView], ['すしやの たいしょうに ごちそうに なる', !!f.sushi], ['ねこカフェ ふわりで ひとやすみ する', !!f.cafeDone],
       [`ひかりまちの ねこ 3びきに あう（${this.nCity()}/3）`, this.nCity() >= 3], ['ねこのまちへ かえる', !!e.trip],
     ];
-    o.city = this.goals5(); o.home = this.goals6(); o.weather = this.goals7(); o.island = f.islandTold || f.islandIn || st.aff.hama >= 3 ? this.goals8() : []; o.outskirts = this.goals9(); o.westhill = this.goals10(); o.cityeast = this.goals11(); o.sky = this.goals12();
+    o.city = this.goals5(); o.home = this.goals6(); o.weather = this.goals7(); o.island = f.islandTold || f.islandIn || st.aff.hama >= 3 ? this.goals8() : []; o.outskirts = this.goals9(); o.westhill = this.goals10(); o.cityeast = this.goals11(); o.sky = this.goals12(); this.goalsN(o);
     o.lost = !f.portSeen && !f.kohakuMet ? [] : !f.kohakuMet ? [['えきの まえで ないている、しらない ねこに あう', false]] : [
       ['コハクと であう', true], ['コハクを つれて、でんしゃで ひかりまちへ いく', !!f.kohakuCity || !!f.kohakuHome], ['えきまえの けいじばんで てがかりを さがす', !!f.poster || !!f.kohakuHome],
       ['まちの ひとに きいて、おうちを さがす' + (f.poster && !f.houseHint && !f.kohakuHome ? '（すしや・ねこカフェ）' : ''), !!f.houseHint || !!f.kohakuHome], [f.houseHint ? 'こうえんの はんたいがわ、いけがきの ある あかい やねの いえへ' : 'かいぬしの ところへ おくりとどける', !!f.kohakuHome],
@@ -95,13 +97,13 @@ export const TripStory = {
     want.jazz = night ? 'jazzNight' : 'jazzDay'; want.coco = c >= 21 || c < 7 ? 'cocoBed' : 'cocoCafe'; want.ginji = night ? 'ginjiNight' : 'ginjiShop';
     want.kohaku = f.kohakuHome ? 'kohakuHome' : f.portSeen ? 'kohakuEki' : '';
     if (f.heir && f.heirPick && night && !st.walk) want['kid' + (f.heirPick - 1)] = 'heirPipe';
-    this.want5(want, night); this.want7(want, night); this.want8(want, night); this.want9(want, night); this.want10(want, night); this.want11(want, night); this.want12(want);
+    this.want5(want, night); this.want7(want, night); this.want8(want, night); this.want9(want, night); this.want10(want, night); this.want11(want, night); this.want12(want); this.wantN(want, night);
   },
   people4(ph, c) {
     const P = this.g.town.points;
     ph('yui', c >= 6.5 && c < 22 ? 'yard' : '', (h) => h.place(P.yuiYard.x, P.yuiYard.y, P.yuiYard.z, P.yuiYard.yaw));
     ph('taisho', c >= 9 && c < 23.5 ? 'shop' : '', (h) => h.place(P.taisho.x, P.taisho.y, P.taisho.z, P.taisho.yaw)); ph('fuwa', c >= 8 && c < 22 ? 'shop' : '', (h) => h.place(P.fuwa.x, P.fuwa.y, P.fuwa.z, P.fuwa.yaw));
-    this.people5(ph, c); this.people6(ph, c); this.people7(ph, c); this.people8(ph, c); this.people9(ph, c); this.people10(ph, c); this.people11(ph, c);
+    this.people5(ph, c); this.people6(ph, c); this.people7(ph, c); this.people8(ph, c); this.people9(ph, c); this.people10(ph, c); this.people11(ph, c); this.peopleN(ph, c);
   },
 
   // ================= まいフレーム =================
@@ -221,6 +223,7 @@ export const TripStory = {
   talk4(c) {
     const f = this.st.flags, id = c.id;
     if (id === 'kohaku' && !f.kohakuHome) return this.kohakuTalk(c);
+    if (c.skipN) return null; if (c.def.area) return this.talkN(c); if (c.def.island && f.crowned && !this.st.daily['kg_' + id]) return this.kingGreet(c);
     if (c.def.sky) return this.talk12(c);
     if (c.def.city && !f['met_' + id]) return this.evMeetCity(c);
     if (id === 'jazz' && this.night && !this.st.daily.jazz) return this.evJazz(c);
@@ -239,7 +242,7 @@ export const TripStory = {
     await g.wait(4.2); await this.say('', 'ドアの すきまから、あまい おとが もれてくる。\nしっぽが かってに ゆれてしまう。'); await this.say('ジャズ', 'わるくないだろ？ ……また きけよ。'); st.flags.jazzNight = 1; g.player.pose = 'stand'; this.addRel('jazz', 12); this.xp(5); st.hp = this.maxHp();
   },
   // ひかりまちの ひと
-  human4(h) { return h.id === 'yui' ? this.yui(h) : h.id === 'taisho' ? this.taisho(h) : h.id === 'fuwa' ? this.fuwa(h) : this.human5(h) || this.human6(h) || this.human7(h) || this.human8(h) || this.human9(h) || this.human10(h) || this.human11(h) || (h.city ? this.cityWalker(h) : null); },
+  human4(h) { if (h.def.area) return this.humanN(h); const kg = this.kingHuman(h); if (kg) return kg; return h.id === 'yui' ? this.yui(h) : h.id === 'taisho' ? this.taisho(h) : h.id === 'fuwa' ? this.fuwa(h) : this.human5(h) || this.human6(h) || this.human7(h) || this.human8(h) || this.human9(h) || this.human10(h) || this.human11(h) || (h.city ? this.cityWalker(h) : null); },
   async cityWalker(h) { const g = this.g, d = this.st.daily; g.audio.meow(1, 0.7, 0.13); g.player.cat.play('meow', 0.6); h.wave = 1.2; h.jiggle(); h.pause = 5; await g.wait(0.4); await this.say(h.name, pick(['わ、ねこ！ しゃしん とっても いい？', 'こんな おおどおりに ねこが。\nくるまに きを つけてね。', 'タワーの うえから みる ゆうひは さいこうだよ。', 'よこちょうの やきとりは おいしいんだ。\n……ねこには ないしょか。', 'いそがしい まいにちだけど、\nねこを みると ほっと するなあ。'])); if (!d.cbo && Math.random() < 0.4) { d.cbo = 1; await this.say('', 'バッグから ちいさな ささみを わけて くれた。'); await this.eat(14); } },
   async askHouse(who) { // コハクの おうちの てがかり
     const st = this.st, f = st.flags, g = this.g; if (!f.poster || f.kohakuHome || !f.kohakuMet) return;

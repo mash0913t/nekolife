@@ -10,6 +10,11 @@ export const MOVES = {
   kick: { name: 'けりけりキック', cost: 5, pow: 32, acc: 0.95, hits: [2, 4], anim: 'kick', lv: 8, info: '2〜4かい つづけて ける' },
   combo: { name: 'れんぞくパンチ', cost: 5, pow: 27, acc: 0.96, hits: [3, 5], anim: 'swipe', lv: 12, info: '3〜5かい すばやく たたく' },
   comet: { name: 'ながれぼしキック', cost: 7, pow: 165, acc: 0.85, crit: 0.15, flinch: 0.3, anim: 'kick', windup: true, lv: 16, info: 'いちばん つよい おおわざ' },
+  dash: { name: 'いなずまダッシュ', cost: 3, pow: 85, acc: 1, pri: 1, anim: 'swipe', lv: 22, info: 'かならず さきに こうげき できる' },
+  drill: { name: 'ドリルキック', cost: 6, pow: 135, acc: 0.95, pierce: true, anim: 'kick', windup: true, lv: 26, info: 'まもりを つらぬいて あたる' },
+  rush: { name: 'ばくれつラッシュ', cost: 6, pow: 30, acc: 0.98, hits: [4, 7], anim: 'swipe', lv: 31, info: '4〜7かい めにも とまらぬ パンチ' },
+  crush: { name: 'がんせきくだき', cost: 5, pow: 120, acc: 0.95, then: 'defDown', anim: 'hit', lv: 37, info: 'あいての ぼうぎょも さげる' },
+  meteor: { name: 'メテオダイブ', cost: 8, pow: 230, acc: 0.9, crit: 0.2, flinch: 0.3, anim: 'kick', windup: true, high: true, lv: 44, info: 'そらから おちる、さいだいの おおわざ' },
   hiss: { name: 'シャーッ！', cost: 2, eff: 'atkDown', lv: 1, info: 'あいての こうげきを さげる' },
   stare: { name: 'にらみつける', cost: 2, eff: 'defDown', lv: 10, info: 'あいての ぼうぎょを さげる' },
   roar: { name: 'おたけび', cost: 3, eff: 'atkUp', lv: 14, info: 'じぶんの こうげきを あげる' },
@@ -24,12 +29,22 @@ export const MOVES = {
   hoshikuzu: { name: 'ほしくずストーム', cost: 7, pow: 150, acc: 1, crit: 0.3, then: 'defDown', anim: 'kick', windup: true, sp: true, lv: 99, fx: ['star', '#c8a8ff'], info: 'ほしを ふらせる。あいての ぼうぎょも さげる' },
   // ミケばあ（でんせつの ボス）に かつと おぼえる（story13.js）
   mikeran: { name: 'みけらんまん', cost: 7, pow: 42, acc: 1, hits: [5, 7], anim: 'swipe', windup: true, sp: true, lv: 99, fx: ['leaf', '#ffb84a'], info: '5〜7かい みだれうつ、でんせつの おおわざ' },
+  // あたらしい ばしょの ひっさつわざ（story14〜17.js）
+  gourei: { name: 'ねこの だいこうしん', cost: 7, pow: 36, acc: 1, hits: [6, 8], anim: 'swipe', windup: true, sp: true, lv: 99, fx: ['star', '#ffd23a'], info: 'おうさまの ごうれいで、しまの ねこが 6〜8かい とびかかる' },
+  tenku: { name: 'てんくうダイブ', cost: 7, pow: 200, acc: 1, crit: 0.2, anim: 'kick', windup: true, high: true, sp: true, lv: 99, fx: ['puff', '#bfe8ff'], info: 'そらの じゅつで まいあがり、まっすぐ おちる' },
+  ikazuchi: { name: 'かみなりおとし', cost: 7, pow: 190, acc: 1, flinch: 0.6, anim: 'kick', windup: true, high: true, sp: true, lv: 99, fx: ['star', '#ffe23a'], info: 'いなずまと いっしょに おちる。あいてが しびれる ことも' },
+  fubuki: { name: 'ふわふわふぶき', cost: 6, pow: 120, acc: 1, pierce: true, then: 'defDown', anim: 'swipe', windup: true, sp: true, lv: 99, fx: ['puff', '#e8f6ff'], info: 'ゆきけむりで つつみこむ。あいての ぼうぎょも さげる' },
+  wanwan: { name: 'ワンワンラッシュ', cost: 6, pow: 30, acc: 1, hits: [4, 6], anim: 'swipe', sp: true, lv: 99, fx: ['puff', '#ffd9a0'], info: '' },
+  kagebun: { name: 'かげぶんしん', cost: 4, eff: 'counter', pow: 130, pri: 1, sp: true, lv: 99, fx: ['puff', '#5a4a8a'], info: '' },
+  shishi: { name: 'ししの ほうこう', cost: 6, pow: 145, acc: 1, flinch: 0.4, anim: 'hit', windup: true, sp: true, lv: 99, fx: ['star', '#ffa030'], info: '' },
+  suikomi: { name: 'すいこみ サイクロン', cost: 6, pow: 120, acc: 0.95, then: 'defDown', anim: 'hit', windup: true, sp: true, lv: 99, fx: ['puff', '#a8b4c4'], info: '' },
   rest: { name: 'ひとやすみ', cost: 0, eff: 'rest', lv: 1, info: 'スタミナと きあいを かいふく' },
 };
-export const MOVE_ORDER = ['punch', 'scratch', 'bite', 'pounce', 'kick', 'combo', 'comet', 'hiss', 'stare', 'puff', 'roar', 'dodge', 'rest'];
+export const MOVE_ORDER = ['punch', 'scratch', 'bite', 'pounce', 'kick', 'combo', 'comet', 'dash', 'drill', 'rush', 'crush', 'meteor', 'hiss', 'stare', 'puff', 'roar', 'dodge', 'rest'];
 export const movesFor = (lv) => MOVE_ORDER.filter((id) => MOVES[id].lv <= lv);
 export const statsFor = (lv, d = {}) => ({ lv, maxHp: Math.round((24 + lv * 6) * (d.hp || 1)), atk: (8 + lv * 1.3) * (d.atk || 1), def: (8 + lv * 1.2) * (d.def || 1), spd: (8 + lv) * (d.spd || 1) });
-export const MAX_LV = 20;
+// レベルの うえ：ぶとうじまに つくと 50まで あがる
+export const maxLv = (st) => (st.flags && st.flags.arenaIn ? 50 : 20);
 export const xpNeed = (lv) => 6 + lv * 6;
 const stage = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s));
 const _v = new THREE.Vector3(), _a = new THREE.Vector3();
@@ -44,8 +59,10 @@ export const SKY = {
   stella: { move: 'hoshikuzu', at: 'towerUe', city: true, me: [483.45, 36, -213], hint: 'ひかりタワーの てんぼうだい' },
 };
 export const SKY_IDS = Object.keys(SKY);
+// あたらしい ばしょで おぼえる ひっさつわざ
+export const SP2 = [['crowned', 'gourei'], ['fly', 'tenku'], ['sp_yukio', 'fubuki'], ['sp_goro', 'ikazuchi']];
 // おぼえた ひっさつわざ（しるしは st.flags.sp_ねこ）
-export const spMoves = (st) => [...SKY_IDS.filter((id) => st.flags['sp_' + id]).map((id) => SKY[id].move), ...(st.flags.sp_mikeba ? ['mikeran'] : [])];
+export const spMoves = (st) => [...SKY_IDS.filter((id) => st.flags['sp_' + id]).map((id) => SKY[id].move), ...(st.flags.sp_mikeba ? ['mikeran'] : []), ...SP2.filter(([f]) => st.flags[f]).map((x) => x[1])];
 
 const SHAPE = { leaf: new THREE.PlaneGeometry(0.09, 0.045), star: new THREE.OctahedronGeometry(0.035), puff: new THREE.SphereGeometry(0.06, 8, 6) };
 
@@ -87,7 +104,7 @@ export class Battle {
       if (!best || sc > best.sc) best = { sc, dx, dz, gy, gap };
       if (sc >= 4.9) break;
     }
-    if (o.stage) { const a = foe.anchor, ex = a.x - P.x, ez = a.z - P.z, n = Math.hypot(ex, ez); best = { dx: ex / n, dz: ez / n, gy: a.y, gap: n }; }
+    if (o.stage) { const a = o.at ? { x: o.at[0], y: o.at[1], z: o.at[2] } : foe.anchor, ex = a.x - P.x, ez = a.z - P.z, n = Math.hypot(ex, ez); best = { dx: ex / n, dz: ez / n, gy: a.y, gap: n }; }
     const { dx, dz } = best, gap = best.gap;
     const F = new THREE.Vector3(P.x + dx * gap, Math.abs(best.gy - P.y) < 0.4 ? best.gy : P.y, P.z + dz * gap);
     foe.m.place(F.x, F.y, F.z, Math.atan2(-dx, -dz)); foe.forcePose = 'stand'; foe.tail = 'swish'; foe.lookAt = null;
@@ -126,7 +143,7 @@ export class Battle {
     me.moves.splice(1, 0, ...spMoves(st)); // ねこパンチの つぎに ひっさつわざ
     me.hp = clamp(Math.round(st.hp), 1, me.maxHp);
     const en = { who: foe, name: foe.name, ...statsFor(lvF, o.def || foe.def), sta: 6, maxSta: 10, atkS: 0, defS: 0, moves: movesFor(lvF), voice: foe.def.voice || 1, used: {} };
-    if (SKY[foe.id]) en.moves.push(SKY[foe.id].move);
+    if (SKY[foe.id]) en.moves.push(SKY[foe.id].move); if (foe.def.spm) en.moves.push(foe.def.spm); if (o.moves) en.moves.push(...o.moves);
     en.hp = en.maxHp;
     const tags = (f) => { const t = []; if (f.atkS) t.push('こうげき ' + (f.atkS > 0 ? '↑' : '↓').repeat(Math.abs(f.atkS))); if (f.defS) t.push('ぼうぎょ ' + (f.defS > 0 ? '↑' : '↓').repeat(Math.abs(f.defS))); if (f.dodging) t.push('かわす かまえ'); return t; };
     const show = () => { ui.bstat('me', { ...me, tags: tags(me) }); ui.bstat('foe', { ...en, tags: tags(en) }); };
@@ -268,7 +285,7 @@ export class Battle {
     st.hp = Math.max(1, me.hp);
     if (result === 'win') {
       foe.forcePose = 'crouch'; foe.tail = 'low'; pl.tail = 'up'; au.chime('win'); g.timers.push({ t: 0.9, fn: () => au.meow(1, 0.9, 0.16, 'kurunya') });
-      await ui.bsay(`${en.name}は「まいった」と みみを ふせた！`, 1.2);
+      await ui.bsay(foe.def.down || `${en.name}は「まいった」と みみを ふせた！`, 1.2);
       const xp = Math.round((5 + lvF * 4) * (foe.def.boss ? 2 : 1));
       await ui.bsay(`${me.name}は ${xp}の けいけんを えた！`, 0.9);
       for (const line of g.gainXp(xp)) { au.chime('up'); await ui.bsay(line, 1.1); }
@@ -280,7 +297,7 @@ export class Battle {
     ui.battleShow(false); g.rig.cine = null; g.rig.snap(pl);
     pl.forcePose = null; pl.tail = undefined; pl.lock = false; pl.yOff = 0;
     foe.forcePose = null; foe.tail = undefined; foe.hold = false; foe.yOff = 0; foe.mode = 'idle'; foe.pose = result === 'win' ? 'sit' : 'stand'; foe.t = 6;
-    if (o.stage) foe.setAnchor(foe.anchorKey, true);
+    if (o.stage && !o.at) foe.setAnchor(foe.anchorKey, true);
     this.active = false; g.mode = 'play';
     await ui.fade(false);
     return result;

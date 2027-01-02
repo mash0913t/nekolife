@@ -28,6 +28,11 @@ export class Colliders {
       }
     }
   }
+  // あとから ひとつだけ いれる・はずす（list には よぶ がわで いれる）
+  cells(c, fn) { const cs = this.cell; for (let i = Math.floor(c.x0 / cs); i <= Math.floor(c.x1 / cs); i++) for (let k = Math.floor(c.z0 / cs); k <= Math.floor(c.z1 / cs); k++) fn(i * 4096 + k); }
+  link(c) { this.cells(c, (key) => { let a = this.grid.get(key); if (!a) this.grid.set(key, (a = [])); a.push(c); }); }
+  add(c) { this.list.push(c); this.link(c); return c; }
+  drop(c) { const i = this.list.indexOf(c); if (i >= 0) this.list.splice(i, 1); this.cells(c, (key) => { const a = this.grid.get(key), j = a ? a.indexOf(c) : -1; if (j >= 0) a.splice(j, 1); }); }
   near(x, z) { return this.grid.get(Math.floor(x / this.cell) * 4096 + Math.floor(z / this.cell)) || EMPTY; }
 
   topAt(c, x, z) {

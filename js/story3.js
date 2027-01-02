@@ -16,6 +16,9 @@ export const ENDINGS = [
   { id: 'lost', name: 'おかえり', hint: 'まいごの ねこを、かいぬしの ところへ おくりとどける' },
   { id: 'friends', name: 'みんな ともだち', hint: 'まちの ねこ ぜんいんと なかよく なる' },
   { id: 'heir', name: 'つぎの ボス', hint: 'ボスの ざを、じぶんの こどもに ゆずる' },
+  { id: 'king', name: 'ねこの おうこく', hint: 'ねこじまを、ねこだけの くにに する' },
+  { id: 'champ', name: 'てんかいち にゃんこ', hint: 'どうぶつたちの たいかいで ゆうしょう する' },
+  { id: 'cloud', name: 'そらの ともだち', hint: 'くもの うえで、にじの はしを なおす' },
 ];
 export const PEOPLE3 = [['mas', 'マスター', 'masMet'], ['hon', 'つくしさん', 'honMet'], ['ban', 'マツさん', 'banMet'], ['ten', 'てんちょう', 'tenMet'], ['kacho', 'かちょう', 'kachoMet']];
 const PALS = ['mugi', 'saba', 'yuki', 'luna', 'hachi', 'mikeba', 'chibi', 'gonzo', 'nagi', 'maru', 'ryu'];

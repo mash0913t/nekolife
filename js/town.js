@@ -12,7 +12,10 @@ import { buildCity } from './city.js';
 import { buildIsland } from './island.js';
 import { buildOutskirts } from './outskirts.js';
 import { buildWestHill } from './westhill.js';
-import { CITY, ISLAND } from './npc.js';
+import { CITY, ISLAND, ORIGIN, CLOUD } from './areas.js';
+import { buildArena } from './arena.js';
+import { buildSnow } from './snow.js';
+import { buildCloud } from './cloud.js';
 import { buildCar, CAR_KINDS } from './cars.js';
 import { dressKit, groundShade } from './dress.js';
 
@@ -366,7 +369,7 @@ export function buildTown(scene, M) {
     return { zf, out, h };
   }
 
-  const K = { bt, box, flat, cyl, hcyl, sph, wall, gable, flatRoof, house, sign, wq, pane, windowsRow, acUnit, crate, cardboard, bin, pot, card, weeds, tree, climbBranches, stump, pole, wire, wireBar, vending, car, bicycle, bench, paperLantern, unitCyl, DR, C, TU, R, rr, col, info, group, mat4 };
+  const K = { Cone: THREE.ConeGeometry, Cyl: THREE.CylinderGeometry, Torus: THREE.TorusGeometry, Sphere: THREE.SphereGeometry, Box: THREE.BoxGeometry, bt, box, flat, cyl, hcyl, sph, wall, gable, flatRoof, house, sign, wq, pane, windowsRow, acUnit, crate, cardboard, bin, pot, card, weeds, tree, climbBranches, stump, pole, wire, wireBar, vending, car, bicycle, bench, paperLantern, unitCyl, DR, C, TU, R, rr, col, info, group, mat4 };
   K.DR = DR = dressKit({ bt, wq, sideLen, C, unitCyl, hcyl, cyl, wireBar, group: () => group });
   const IN = insideKit(K); // 中に はいれる たてもの
 
@@ -726,7 +729,7 @@ export function buildTown(scene, M) {
   const port = buildPort({ ...K, IN }); boatSolid(col);
   col.box(-60, -4, 104, 60, 40, 106, { nocam: true }); col.box(-48, -4, 44, -46.1, 40, 106, { nocam: true }); col.box(46.1, -4, 44, 48, 40, 106, { nocam: true }); col.box(10.4, -4, 75.6, 47, 40, 76.2, { nocam: true });
   info.bounds = { x0: -112, x1: 112, z0: -126, z1: 104 };
-  const outs = buildOutskirts(K, IN), west = buildWestHill(K, IN); const floor0 = col.floor; col.floor = (x, z) => (z < 64 && z > -126 && x > 72 && x < 80 ? -0.55 : x > CITY.x + 84 && x < CITY.x + 90 && z > CITY.z - 38.6 && z < CITY.z + 36.2 ? -0.6 : floor0(x, z));
+  const outs = buildOutskirts(K, IN), west = buildWestHill(K, IN); const floor0 = col.floor; col.floor = (x, z) => (x > 750 && z < -100 ? -60 : z < 64 && z > -126 && x > 72 && x < 80 ? -0.55 : x > CITY.x + 84 && x < CITY.x + 90 && z > CITY.z - 38.6 && z < CITY.z + 36.2 ? -0.6 : floor0(x, z));
 
   // ================= お気に入りの場所・区域 =================
   const inside = IN.finish();
@@ -780,5 +783,20 @@ export function buildTown(scene, M) {
   info.ao = groundShade(col.list, -114, -126, 114, 104); info.cityAO = groundShade(col.list, CITY.x - 46, CITY.z - 50, CITY.x + 100, CITY.z + 46); info.islandAO = groundShade(col.list, ISLAND.x - 46, ISLAND.z - 36, ISLAND.x + 46, ISLAND.z + 48);
   col.finalize();
   info.col = col;
+
+  // ================= はじめて いく ときに つくる エリア =================
+  const EXTRA = { arena: buildArena, snow: buildSnow, cloud: buildCloud };
+  info.need = (id) => {
+    if (!EXTRA[id] || info[id]) return;
+    const O = ORIGIN[id], n0 = col.list.length; B = {}; group = new THREE.Group(); group.position.set(O.x, 0, O.z); group.visible = false; scene.add(group); col.ox = O.x; col.oz = O.z;
+    const r = EXTRA[id]({ ...K, shop, group: () => group }, IN), mv = (s) => (s.x0 === undefined ? Object.assign(s, { x: s.x + O.x, z: s.z + O.z }) : Object.assign(s, { x0: s.x0 + O.x, x1: s.x1 + O.x, z0: s.z0 + O.z, z1: s.z1 + O.z }));
+    pack(); col.ox = col.oz = 0; for (const k in r.P) info.points[k] = mv(r.P[k]);
+    for (const q of r.rooms || []) { mv(q); q.lx += O.x; q.lz += O.z; info.rooms.push(q); }
+    r.zones.forEach(mv); r.spots.forEach(mv); info.zones.push(...r.zones); r.group = group; info[id] = r;
+    info[id + 'AO'] = groundShade(col.list.slice(n0), O.x + r.b[0], O.z + r.b[1], O.x + r.b[2], O.z + r.b[3]); for (const c of col.list.slice(n0)) col.link(c);
+  };
+  // ひとつぶんの かたまりを つくる（しまづくりの おきもの）。かえり：ざいりょうごとの かたまりと、あたりはんてい
+  info.kit = (fn) => { const b0 = B, g0 = group, n0 = col.list.length; B = {}; group = new THREE.Group(); col.ox = col.oz = 0; fn(K); const r = { B, g: group, cols: col.list.splice(n0) }; B = b0; group = g0; return r; };
+  info.meshes = (b, g2) => { const b0 = B, g0 = group; B = b; group = g2; pack(); B = b0; group = g0; return g2; };
   return info;
 }

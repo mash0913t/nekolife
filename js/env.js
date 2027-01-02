@@ -2,6 +2,8 @@
 import * as THREE from './three.js';
 import { clamp, lerp, smooth } from './util.js';
 import { TOWN_U } from './tex.js';
+import { areaAt } from './areas.js';
+const areaAO = (T, p) => { const a = areaAt(p.x, p.z); return a === 'town' ? T.ao : T[a + 'AO']; };
 
 const K = (t, top, hor, sun, sunI, hs, hg, hi, night) => ({ t, top: new THREE.Color(top), hor: new THREE.Color(hor), sun: new THREE.Color(sun), sunI, hs: new THREE.Color(hs), hg: new THREE.Color(hg), hi, night });
 const KEYS = [
@@ -142,6 +144,7 @@ export class Env {
     this.hemi.intensity = lerp(a.hi, b.hi, t);
     this.scene.fog.color.copy(U.uHor.value);
     this.hillMat.color.copy(U.uHor.value).lerp(this._c.set('#2f9a4c'), 0.8).multiplyScalar(1 - night * 0.74); this.hillFar.color.copy(U.uHor.value).lerp(this._c.set('#4a9ab0'), 0.62).multiplyScalar(1 - night * 0.6);
+    if (this.snowy) { this.hillMat.color.copy(U.uHor.value).lerp(this._c.set('#ffffff'), 0.72).multiplyScalar(1 - night * 0.6); this.hillFar.color.copy(U.uHor.value).lerp(this._c.set('#e4f0ff'), 0.55).multiplyScalar(1 - night * 0.55); }
     // 雨の日は 空と 光を しずめる
     const w = this.wet;
     if (w > 0) {
@@ -154,7 +157,7 @@ export class Env {
     if (Math.abs(w - this._w) > 0.01 || (w === 0 && this._w)) { this._w = w; for (const k of ['asphalt', 'concrete', 'pave', 'gutter', 'stone', 'kawara', 'slate', 'planks']) { const m = this.M[k]; if (m.userData.r0 === undefined) { m.userData.r0 = m.roughness; m.userData.c0 = m.color.clone(); } m.roughness = lerp(m.userData.r0, 0.34, w * 0.9); m.color.copy(m.userData.c0).multiplyScalar(1 - w * 0.34); } }
     this.sky.position.set(focus.x, 0, focus.z);
     { const dc = Math.abs(clock - this.refAt); if (Math.min(dc, 24 - dc) > 0.3 || Math.abs(w - this.refWet) > 0.2) this.shootReflect(); }
-    TOWN_U.uT.value = this.time; TOWN_U.uWind.value = 1 + w * 1.6; { const a = focus.x > 250 ? this.town.cityAO : focus.x < -250 ? this.town.islandAO : this.town.ao; if (a) { TOWN_U.uAO.value = a.tex; TOWN_U.uAR.value.copy(a.rect); } }
+    TOWN_U.uT.value = this.time; TOWN_U.uWind.value = 1 + w * 1.6; { const a = areaAO(this.town, focus); if (a) { TOWN_U.uAO.value = a.tex; TOWN_U.uAR.value.copy(a.rect); } }
     this.renderer.toneMappingExposure = lerp(1.0, 1.18, night) * (this.catEye ? 1 + night * 0.8 : 1);
     // いえの なか：てんじょうの あかりに あわせて、まわりを やわらかく てらす
     let rm = null; for (const r of this.town.rooms) if (focus.x > r.x0 && focus.x < r.x1 && focus.z > r.z0 && focus.z < r.z1 && focus.y > r.y0 && focus.y < r.y1) { rm = r; break; }

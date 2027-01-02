@@ -78,13 +78,13 @@ export const IslandLife = {
     const g = this.g, st = this.st, f = st.flags, d = st.daily, P = g.town.points, on = () => !!g.islandOn;
     if (!P.iPier) return [];
     return [
-      { p: P.himono, r: 1.8, dy: 1.0, label: 'ひものを ねらう', show: () => on() && !d.himono, fn: () => this.evHimono() },
+      { p: P.himono, r: 1.8, dy: 1.0, label: 'ひものを ねらう', show: () => on() && !d.himono && !f.humansOut, fn: () => this.evHimono() },
       { p: P.jizo, r: 1.4, dy: 1.2, label: 'ねこじぞうに おまいり', show: () => on() && !d.jizo, fn: () => this.evJizo() },
       { p: P.caveBack, r: 1.6, dy: 0.8, label: 'いわやの おくを しらべる', show: () => on() && !d.cave, fn: () => this.evCave() },
       { p: P.wreckHole, r: 1.3, dy: 0.6, label: 'あなを のぞく', show: () => on() && !f.wreckGot, fn: () => this.evWreck() },
       { p: P.tidepool, r: 1.6, dy: 0.6, label: 'しおだまりを のぞく', show: () => on() && !d.tide, fn: () => this.evTidepool() },
       { p: P.lookout, r: 2.2, dy: 1.0, label: 'まちの ほうを みる', show: () => on() && !d.lookout, fn: () => this.evLookout() },
-      { p: { x: P.shimaobaa.x - 2.0, y: 0.02, z: P.shimaobaa.z }, r: 1.3, dy: 0.5, label: 'おばあの さらを たべる', show: () => on() && !d.obaaMeshi, fn: () => this.evObaaMeshi() },
+      { p: { x: P.shimaobaa.x - 2.0, y: 0.02, z: P.shimaobaa.z }, r: 1.3, dy: 0.5, label: 'おばあの さらを たべる', show: () => on() && !d.obaaMeshi && !f.humansOut, fn: () => this.evObaaMeshi() },
       { p: P.pierTip, r: 1.1, dy: 0.6, label: 'さんばしの さきで かぜに あたる', show: () => on() && !d.pierTip, fn: () => this.evPierTip() },
       { p: P.arena, r: 2.6, dy: 0.8, label: st.boss ? 'しまの ケンカまつりに でる' : 'けんかの いわばを みる', show: () => on() && !d.arena && st.clock >= 8 && st.clock < 18.5, fn: () => this.evArena() },
     ];
@@ -115,7 +115,7 @@ export const IslandLife = {
     want.hotate = rain ? 'hotatePlaza' : night ? 'hotatePlaza' : 'hotateIso';
   },
   people8(ph, c) {
-    const g = this.g, P = g.town.points, on = g.islandOn, rain = g.live.raining;
+    const g = this.g, P = g.town.points, on = g.islandOn, rain = g.live.raining; if (this.st.flags.humansOut) return;
     ph('shimaobaa', on && c >= 6 && c < 19.5 ? (rain ? 'shade' : 'bench') : '', (h) => (h.slot === 'bench' ? h.place(P.shimaobaa.x, P.shimaobaa.y, P.shimaobaa.z, P.shimaobaa.yaw, true) : h.place(P.obaaShade.x, P.obaaShade.y, P.obaaShade.z, -Math.PI / 2)));
     ph('ryoshi', on && c >= 5.5 && c < 18 ? (c < 10 ? 'pier' : 'himono') : '', (h) => (h.slot === 'pier' ? h.place(P.iPier.x - 1.2, 0.03, P.iPier.z - 8.4, 0.4) : h.place(P.himono.x + 3.2, 0.02, P.himono.z + 1.0, -Math.PI / 2)));
   },

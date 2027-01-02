@@ -264,6 +264,32 @@ body.touch #mapbtn { right: calc(16px + 7.4em); }
   #stick { left: 16px; bottom: 14px; width: 96px; height: 96px; border-width: 2px; background: rgba(255, 255, 255, 0.2); }
   #stick i { width: 40px; height: 40px; margin: -20px; background: rgba(255, 255, 255, 0.75); }
 }
+#status .bar em { white-space: nowrap; }
+/* ちいさな あそび・トーナメントひょう・しまづくり・おしらせ */
+.mini { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(25em, 90vw); text-align: center; pointer-events: auto; padding: 1em 1.1em 1.1em; touch-action: none; user-select: none; -webkit-user-select: none; z-index: 30; }
+.mini h3, .bracket h3 { margin: 0 0 0.3em; font-family: var(--f-title); font-size: 1.1em; }
+.mini-h { margin: 0 0 0.7em; font-size: 0.86em; }
+.mini-s { margin: 0.5em 0; min-height: 1.4em; letter-spacing: 0.14em; font-weight: 700; }
+.mini-bar { position: relative; height: 2em; border-radius: 1em; background: #dfe8f4; overflow: hidden; }
+.mini-bar i { position: absolute; top: 0; bottom: 0; }
+.mini-bar .zone { background: #ffb52e; } .mini-bar .pin { width: 8px; margin-left: -4px; background: #20344f; border-radius: 4px; } .mini-bar .fill { left: 0; width: 0; background: #ff8a3a; }
+.mini-bar.ok { box-shadow: 0 0 0 4px #4ad07a; } .mini-bar.ng { box-shadow: 0 0 0 4px #ff6a6a; }
+.mini .btn.main { font-size: 1.15em; padding: 0.65em 2em; }
+.mini-keys { display: grid; grid-template-columns: repeat(3, 3.6em); grid-template-areas: ". u ." "l . r" ". d ."; gap: 0.4em; justify-content: center; }
+.mini-keys button { height: 3em; padding: 0; font-size: 1.1em; } .mini-keys [data-k=u] { grid-area: u; } .mini-keys [data-k=l] { grid-area: l; } .mini-keys [data-k=r] { grid-area: r; } .mini-keys [data-k=d] { grid-area: d; }
+.mini-keys button.on { background: #ffc83a; color: var(--sumi); } .mini-keys button.ng { background: #ff6a6a; }
+.bracket { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(50em, 96vw); max-height: 94vh; max-height: 94dvh; overflow: auto; text-align: center; pointer-events: auto; z-index: 30; }
+.bk { display: flex; gap: 0.5em; height: min(25em, 66vh); margin-bottom: 0.6em; } .bk-c { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-around; }
+.bk-n { display: block; padding: 0.06em 0.3em; border-radius: 0.4em; background: #e9f0f9; font-size: clamp(8px, 0.72em, 13px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bk-n.me { background: #ffc83a; font-weight: 700; } .bk-n.out { opacity: 0.4; text-decoration: line-through; }
+.bld { position: absolute; inset: 0; pointer-events: none; z-index: 20; } .bld .card, .bld .btn { pointer-events: auto; }
+.bld-top { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; font-size: 0.9em; }
+.bld-bar { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; gap: 0.4em; justify-content: center; flex-wrap: wrap; } .bld-bar .btn { padding: 0.55em 0.95em; }
+.bld .btn:disabled { opacity: 0.4; } .bld-pad { position: absolute; left: 14px; bottom: 76px; display: grid; grid-template-columns: repeat(3, 46px); gap: 5px; } .bld-pad .btn { width: 46px; height: 46px; padding: 0; touch-action: none; }
+.p-u { grid-area: 1 / 2; } .p-l { grid-area: 2 / 1; } .p-r { grid-area: 2 / 3; } .p-d { grid-area: 3 / 2; }
+.bld-list { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(34em, 94vw); max-height: 80vh; max-height: 80dvh; overflow: auto; } .bld-list[hidden] { display: none; } .bld-list h3 { margin: 0.5em 0 0.25em; font-size: 0.95em; } .bld-g { display: flex; flex-wrap: wrap; gap: 0.35em; margin-bottom: 0.5em; } .bld-g .btn { font-size: 0.86em; padding: 0.5em 0.8em; } .bld-g .btn.sel { outline: 3px solid #ffb52e; }
+.news { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(20, 50, 100, 0.35); pointer-events: auto; z-index: 40; } .news-c { width: min(32em, 92vw); max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column; padding: 1.1em 1.2em; background: #fff; text-align: center; }
+.news-c h2 { margin: 0 0 0.4em; font-family: var(--f-title); font-size: 1.3em; } .news-b { overflow: auto; text-align: left; margin-bottom: 0.8em; } .news-d { margin: 0; font-size: 0.78em; opacity: 0.7; } .news-b h3 { margin: 0.1em 0 0.6em; font-size: 1.05em; } .news-i { border-left: 5px solid #ffb52e; padding: 0.1em 0 0.1em 0.7em; margin-bottom: 0.75em; } .news-i b { display: block; } .news-i span { font-size: 0.88em; line-height: 1.55; }
+@media (max-height: 480px) { .bld-pad { bottom: 12px; grid-template-columns: repeat(3, 40px); } .bld-pad .btn { width: 40px; height: 40px; } .bld-bar { left: 150px; } .mini { padding: 0.6em 0.9em; } .mini-keys { grid-template-columns: repeat(3, 3.2em); } .mini-keys button { height: 2.3em; } .bk { height: 66vh; } .bk-n { font-size: 8px; } .bracket { padding: 0.3em 0.6em; } }
 @media (prefers-reduced-motion: reduce) { .toast, .pop, .cutin, #dialog .next { animation: none; } #slash.go { animation-duration: 0.01s; } }
 </style>
 </head>

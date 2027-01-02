@@ -140,6 +140,17 @@ export class Mover {
     if (this.coyote > 0) this.coyote -= dt;
   }
 
+  // そらを とぶ。up：1 うえ・-1 した、b：とべる はんい [x0, z0, x1, z1, たかさ]、o：エリアの まんなか
+  fly(dt, wx, wz, max, up, b, o) {
+    const p = this.pos, col = this.col, has = wx * wx + wz * wz > 1e-4, y0 = this.yaw; this.grounded = false; this.climb = null; this.jumped = false; this.coyote = 0; this.edge = false;
+    if (has) { const d = angDiff(this.yaw, Math.atan2(wx, wz)); this.yaw += clamp(d, -5 * dt, 5 * dt); this.speed = damp(this.speed, max * Math.max(0.2, Math.cos(d)), 3, dt); } else this.speed = damp(this.speed, 0, 2.6, dt);
+    this.yawRate = angDiff(y0, this.yaw) / Math.max(dt, 1e-4); this.vy = damp(this.vy, up > 0 ? 4.4 : up < 0 ? -4.6 : 0, 4, dt);
+    const n = Math.max(1, Math.ceil((this.speed * dt) / 0.12)); for (let i = 0; i < n; i++) col.move(p, this.r, this.h, (Math.sin(this.yaw) * this.speed * dt) / n, (Math.cos(this.yaw) * this.speed * dt) / n, 0.06, _hit);
+    if (b && o) { p.x = clamp(p.x, o.x + b[0], o.x + b[2]); p.z = clamp(p.z, o.z + b[1], o.z + b[3]); }
+    let ny = p.y + this.vy * dt; if (this.vy > 0) { const c = col.ceiling(p.x, p.z, p.y + this.h * 0.5); if (ny + this.h > c) { ny = c - this.h; this.vy = 0; } if (b && ny > b[4]) { ny = b[4]; this.vy = 0; } }
+    const g = col.ground(p.x, p.z, Math.max(p.y, ny) + 0.02, 0.06, 0.06, _out); if (ny <= g) { p.y = g; if (up < 0 || this.vy < -0.6) { this.landV = 1; this.grounded = true; this.sup = _out.sup; } this.vy = 0; } else p.y = ny; this.visY = p.y;
+  }
+
   // 足もとの段差（猫の動きに使う）
   probe(i) {
     if (this.frozen) return 0;
@@ -158,6 +169,7 @@ export class Player {
     this.onJump = null; this.onLand = null; this.wasGrounded = true;
   }
   get pos() { return this.m.pos; }
+  stopFly() { if (!this.fly) return; this.fly = false; if (this.onFly) this.onFly(false); }
 
   update(dt, inp, camYaw, env) {
     const m = this.m, b = inp ? inp.btn : {};
@@ -182,7 +194,11 @@ export class Player {
       if (b.rest && m.grounded && mag <= 0.05) { this.pose = this.pose === 'stand' ? 'sit' : this.pose === 'sit' ? 'loaf' : 'stand'; this.idle = 0; }
       if (this.idle > 9 && this.pose === 'stand' && m.grounded) this.pose = 'sit';
     }
-    m.step(dt, wx, wz, max, { jump, jumpCut, edge });
+    // そらとびの じゅつ：くうちゅうで もういちど ジャンプ
+    if (this.fly && (!this.canFly || this.lock || m.frozen || !inp)) this.stopFly();
+    if (this.canFly && !this.fly && !this.lock && inp && b.jumpHit && !m.grounded && !m.climb && !jump && m.coyote <= 0) { this.fly = true; this.jumpBuf = 0; m.vy = 2.4; if (this.onFly) this.onFly(true); }
+    if (this.fly) { m.fly(dt, wx, wz, (b.run ? 9 : 4) * Math.min(1, Math.hypot(wx, wz)), b.jump ? 1 : b.sneak ? -1 : 0, this.air, this.airO); if (m.grounded) { this.fly = false; if (this.onFly) this.onFly(false); } }
+    else m.step(dt, wx, wz, max, { jump, jumpCut, edge });
     if (jump && this.onJump) this.onJump();
     if (m.grounded && !this.wasGrounded && this.onLand) this.onLand(m.landV);
     this.wasGrounded = m.grounded;
@@ -197,7 +213,7 @@ export class Player {
       ly = angDiff(m.yaw, Math.atan2(dx, dz)); lp = Math.atan2(dy, Math.hypot(dx, dz));
     }
     const pose = this.forcePose || (this.sneak ? 'crouch' : this.pose);
-    cat.update(dt, { speed: m.speed, vy: m.vy, grounded: m.grounded, yawRate: m.yawRate, landV: m.landV, pose, lookYaw: ly, lookPitch: lp, tail: this.tail, probe: this._probe, night: env && env.night > 0.5 });
+    cat.update(dt, { speed: m.speed, vy: m.vy, grounded: m.grounded || (this.fly && m.speed < 0.6), yawRate: m.yawRate, landV: m.landV, pose, lookYaw: ly, lookPitch: lp, tail: this.tail, probe: this._probe, night: env && env.night > 0.5 });
   }
 }
 

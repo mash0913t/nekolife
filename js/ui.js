@@ -184,7 +184,7 @@ export class UI {
   }
   _menuInput(btn, ok) {
     const m = this.menu;
-    if (btn.menu || btn.cancel || (m.over && btn.map)) { this.closeMenu(); return; }
+    if ((btn.menu || btn.cancel || (m.over && btn.map)) && !(m.over && m.over.lock)) { this.closeMenu(); return; }
     if (m.over) { m.over.input(btn); return; }
     if (btn.navX) { this._tab((m.i + btn.navX + m.tabs.length) % m.tabs.length); this.audio.ui('move'); return; }
     if (btn.navY) {

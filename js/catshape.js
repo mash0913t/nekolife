@@ -100,6 +100,7 @@ export function catPrims(body, sex) {
   return P;
 }
 
-export function buildCatSurface(cell = 0.004, body = 'normal', sex = 'm') {
-  return buildSurface(catPrims(body, sex), { cell, sigma: 0.011, bones: BONE_COUNT });
+export function buildCatSurface(cell = 0.004, body = 'normal', sex = 'm', fn = null) {
+  const P = catPrims(body, sex);
+  return buildSurface(fn ? fn(P) : P, { cell, sigma: 0.011, bones: BONE_COUNT });
 }

@@ -14,16 +14,24 @@ import { WestHill, LINES10, TALK10, PEOPLE10 } from './story10.js';
 import { CityEast, LINES11, TALK11, PEOPLE11 } from './story11.js';
 import { SkyCats, LINES12, TALK12 } from './story12.js';
 import { LegendMike } from './story13.js';
+import { MiniGames } from './minigame.js';
+import { LINES_N, TALK_N, PEOPLE_N } from './cast2.js';
+import { Away } from './away.js';
+import { Kingdom } from './story14.js';
+import { Builder } from './build.js';
+import { Arena } from './story15.js';
+import { SnowLife } from './story16.js';
+import { SkyLand } from './story17.js';
 export { CITY_CATS };
 
 export const ITEMS = { fish: 'さかな', teaser: 'ねこじゃらし', matatabi: 'またたび', kai: 'さくらがい' };
 export const CAT_LIST = ['mugi', 'saba', 'yuki', 'luna', 'hachi', 'mikeba', 'chibi', 'gonzo', 'nagi', 'maru', 'mame', 'ryu'];
-export const PEOPLE_LIST = [['tome', 'トメさん', 'tomeMet'], ['sora', 'ソラ', 'soraMet'], ['gen', 'ゲンさん', 'genMet'], ['eki', 'えきちょうさん', 'ekiMet'], ['hama', 'ハマさん', 'hamaMet'], ...PEOPLE3, ...PEOPLE4, ...PEOPLE5, ...PEOPLE6, ...PEOPLE7, ...PEOPLE8, ...PEOPLE9, ...PEOPLE10, ...PEOPLE11];
+export const PEOPLE_LIST = [['tome', 'トメさん', 'tomeMet'], ['sora', 'ソラ', 'soraMet'], ['gen', 'ゲンさん', 'genMet'], ['eki', 'えきちょうさん', 'ekiMet'], ['hama', 'ハマさん', 'hamaMet'], ...PEOPLE3, ...PEOPLE4, ...PEOPLE5, ...PEOPLE6, ...PEOPLE7, ...PEOPLE8, ...PEOPLE9, ...PEOPLE10, ...PEOPLE11, ...PEOPLE_N];
 export const COLLAR = { tome: '#c8323c', sora: '#e0b020' };
 const FRIENDS = ['mugi', 'saba', 'yuki', 'luna', 'hachi', 'mikeba', 'chibi'];
 
 const LINES = {
-  ...LINES2, ...LINES4, ...LINES5, ...LINES7, ...LINES8, ...LINES9, ...LINES10, ...LINES11, ...LINES12,
+  ...LINES2, ...LINES4, ...LINES5, ...LINES7, ...LINES8, ...LINES9, ...LINES10, ...LINES11, ...LINES12, ...LINES_N,
   mugi: { win: 'うわー、まけた！ やっぱり つよいなあ。', lose: 'へへ、きょうは ぼくの かち！', love: 'えへへ…… ぼくも、ずっと いっしょが いいな！', gift: 'わあ、ありがとう！' },
   saba: { win: 'ちっ…… また うでを あげたな。', lose: 'まだまだ だな。でなおして きな。', love: '……ふん。おまえとなら、わるく ねえ。', gift: 'べ、べつに うれしく なんか…… もらっとく。' },
   yuki: { win: 'まけたわ。あなた、とても つよいのね。', lose: 'ごめんなさい。けがは ない？', love: 'うれしい……。わたしも、あなたの そばに いたいの。', gift: 'まあ、すてき。ありがとう。' },
@@ -35,7 +43,7 @@ const LINES = {
 };
 // はなしかけた ときの ことば。さいしょの ひとつが だいじな はなし
 const TALK = {
-  ...TALK2, ...TALK4, ...TALK5, ...TALK7, ...TALK8, ...TALK9, ...TALK10, ...TALK11, ...TALK12,
+  ...TALK2, ...TALK4, ...TALK5, ...TALK7, ...TALK8, ...TALK9, ...TALK10, ...TALK11, ...TALK12, ...TALK_N,
   mugi: (f) => [
     f.bossWon ? 'あきちが ぶじで ほんとに よかった。\nきみは この まちの ヒーローだよ！' : f.assembly ? 'ゴンゾウは つよいよ…… でも きみなら きっと かてる。\nみんなと なかよく しておくと、おうえんして くれるよ。' : 'よるに なったら あきちに おいでよ。\nねこの しゅうかいが あるんだ。',
     'さかなやの ゲンさんは、にゃーって ねだると\nいちにちに いっかい さかなを くれるよ。',
@@ -212,6 +220,7 @@ export class Story {
     let z = null; for (const zn of g.town.zones) if (p.x >= zn.x0 && p.x < zn.x1 && p.z >= zn.z0 && p.z < zn.z1 && (zn.y0 === undefined || (p.y >= zn.y0 && p.y < zn.y1))) { z = zn; break; }
     if (z && z.id !== this.zone && this.zoneT <= 0) { this.zone = z.id; this.zoneT = 4; g.ui.place(z.name); }
     const grounded = pl.m.grounded;
+    if (this.newUpdate(dt)) return;
     if (this.portUpdate(dt) || this.routeUpdate(dt) || this.update4(dt)) return;
     if (!f.climbed && grounded && p.y > 0.9) { f.climbed = true; g.ui.toast('たかい ところは きもちが いい！', 'good'); this.xp(2); }
     // おきにいりの ばしょ
@@ -321,8 +330,8 @@ export class Story {
 
   async fight(c, o = {}) {
     const st = this.st, id = c.id;
-    const lv = o.lv || (c.def.stray ? clamp(st.lv + (id === 'nora1' ? -1 : id === 'nora2' ? 0 : 1), 1, 20) : Math.min(20, c.def.lv + (st.wins[id] || 0)));
-    const r = await this.g.battle.run(c, { lv, def: o.def, canRun: o.canRun, cheer: o.cheer, intro: o.intro, half: o.half, stage: o.stage || (SKY[id] && SKY[id].me) });
+    const lv = o.lv || (c.def.stray ? clamp(st.lv + (id === 'nora1' ? -1 : id === 'nora2' ? 0 : 1), 1, 20) : Math.min(c.def.area ? 50 : 20, c.def.lv + (st.wins[id] || 0)));
+    const r = await this.g.battle.run(c, { lv, def: o.def, canRun: o.canRun, cheer: o.cheer, intro: o.intro, half: o.half, at: o.at, moves: o.moves, stage: o.stage || (SKY[id] && SKY[id].me) });
     if (r === 'win') st.wins[id] = (st.wins[id] || 0) + 1;
     else if (r === 'lose') st.hp = Math.max(st.hp, Math.round(this.maxHp() * 0.3));
     return r;
@@ -724,4 +733,4 @@ export class Story {
     st.flags.intro = true;
   }
 }
-Object.assign(Story.prototype, PortStory, RouteStory, TripStory, CityLife, HomeLife, MorningRain, IslandLife, Outskirts, WestHill, CityEast, SkyCats, LegendMike);
+Object.assign(Story.prototype, PortStory, RouteStory, TripStory, CityLife, HomeLife, MorningRain, IslandLife, Outskirts, WestHill, CityEast, SkyCats, LegendMike, MiniGames, Away, Kingdom, Builder, Arena, SnowLife, SkyLand);
