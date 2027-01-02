@@ -260,7 +260,7 @@ export class Battle {
       if (en.hp <= 0) result = 'win'; else if (me.hp <= 0) result = 'lose';
       else if (half && en.hp <= en.maxHp / 2) {
         foe.forcePose = 'stand'; foe.cat.play('hiss', 0.9); au.meow(en.voice, 1.3, 0.22, 'yowl'); g.rig.shake = 0.08; ui.cutin(half.title); this.burst(foe.m.pos, MOVES[half.move]);
-        en.atkS = Math.min(3, Math.max(0, en.atkS) + 1); en.defS = Math.max(0, en.defS); en.sta = en.maxSta; en.moves.push(half.move); show(); await ui.bsay(half.text, 1.3); half = null;
+        en.atkS = Math.min(3, Math.max(0, en.atkS) + 1); en.defS = Math.max(0, en.defS); en.sta = en.maxSta; en.moves.push(half.move); if (g.auraFx) g.auraFx.power = 1.9; show(); await ui.bsay(half.text, 1.3); half = null;
       }
     }
 
@@ -276,7 +276,7 @@ export class Battle {
       pl.forcePose = 'crouch'; pl.tail = 'low'; foe.tail = 'up'; au.chime('lose'); g.timers.push({ t: 0.9, fn: () => au.meow(1, 0.7, 0.13, 'kasu') });
       await ui.bsay(`${me.name}は みみを ふせて あとずさりした…`, 1.3);
     }
-    await ui.fade(true);
+    await ui.fade(true); g.setAura(null);
     ui.battleShow(false); g.rig.cine = null; g.rig.snap(pl);
     pl.forcePose = null; pl.tail = undefined; pl.lock = false; pl.yOff = 0;
     foe.forcePose = null; foe.tail = undefined; foe.hold = false; foe.yOff = 0; foe.mode = 'idle'; foe.pose = result === 'win' ? 'sit' : 'stand'; foe.t = 6;

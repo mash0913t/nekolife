@@ -68,8 +68,8 @@ const TALK = {
     'トメさんは やさしい おひとじゃ。\nえんがわで すりすり して おやり。',
     'ねこは じゆうな いきもの。\nのらも かいねこも、どちらも りっぱな いきかたじゃ。',
   ],
-  chibi: () => ['みー！ あそぼ あそぼ！', 'すべりだいの てっぺん、たかくて すごいんだよ！', 'ミケばあは ね、むかし すっごく つよかったんだって！'],
-  gonzo: (f, st) => [st.boss && !f.sp_mikeba ? 'ボスに なっても、ミケばあに だけは さからうなよ。\n……おれさまは むかし、いっぱつで のされた。' : 'おれさまは やくそくは まもる。\nあきちには もう てを ださねえ。', 'となりまちにも つよい やつは いる。\nいつか つれてって やるよ。', 'さかなは あたまから くう。それが おとこだ。'],
+  chibi: () => ['みー！ あそぼ あそぼ！', 'すべりだいの てっぺん、たかくて すごいんだよ！', 'ミケばあの おなか、ふかふかで あったかいんだよ！'],
+  gonzo: () => ['おれさまは やくそくは まもる。\nあきちには もう てを ださねえ。', 'となりまちにも つよい やつは いる。\nいつか つれてって やるよ。', 'さかなは あたまから くう。それが おとこだ。'],
 };
 
 export class Story {
@@ -127,9 +127,9 @@ export class Story {
     if (f.chibiLost) opt.push(['まいごの チビを ミケばあに とどける', f.chibiHome]);
     opt.push(...this.routeOpt());
     opt.push([`おきにいりの ばしょを みつける（${n}/${this.nSpots}）`, n >= this.nSpots]);
-    return { main, port: this.portGoals(), boss: this.bossGoals(), family: this.familyGoals(), ...this.goals4(), legend: this.goals13(), opt };
+    return { main, port: this.portGoals(), boss: this.bossGoals(), family: this.familyGoals(), ...this.goals4(), opt };
   }
-  currentGoal() { const G = this.goals(), st = this.st, on = [...(st.flags.kohakuMet && st.flags.fueDone ? G.lost : []), ...(st.flags.heirPick ? G.heir : []), ...(st.nest && !st.flags.kidsGrown ? G.family : []), ...(st.flags.bossRoute ? G.boss : [])], m = [...(this.g.cityOn && !(st.flags.kohakuMet && G.lost.some((x) => !x[1])) ? G.trip : []), ...(this.g.cityOn ? G.lost : []), ...G.main, ...on, ...G.port, ...G.boss, ...G.trip, ...G.lost, ...G.family, ...G.heir, ...G.friends, ...G.legend, ...G.opt].find((x) => !x[1]); return m ? m[0] : 'きままに まちで くらす'; }
+  currentGoal() { const G = this.goals(), st = this.st, on = [...(st.flags.kohakuMet && st.flags.fueDone ? G.lost : []), ...(st.flags.heirPick ? G.heir : []), ...(st.nest && !st.flags.kidsGrown ? G.family : []), ...(st.flags.bossRoute ? G.boss : [])], m = [...(this.g.cityOn && !(st.flags.kohakuMet && G.lost.some((x) => !x[1])) ? G.trip : []), ...(this.g.cityOn ? G.lost : []), ...G.main, ...on, ...G.port, ...G.boss, ...G.trip, ...G.lost, ...G.family, ...G.heir, ...G.friends, ...G.opt].find((x) => !x[1]); return m ? m[0] : 'きままに まちで くらす'; }
 
   async run(fn) {
     if (this.busy) return;
@@ -273,7 +273,7 @@ export class Story {
       if (d.romance && h >= 5 && !st.mate) o.push({ label: 'カップルに なる', value: 'love' });
       if (st.mate === id && f.moon && !st.nest) o.push({ label: 'すを つくる', sub: 'ふたりの かえる ばしょ', value: 'nest' });
       if (id === 'mikeba' && f.bossWon) o.push({ label: 'いきかたを そうだんする', value: 'life' });
-      if (id !== 'chibi' && id !== 'mame' && id !== 'kohaku') o.push({ label: 'けんかを うる', value: 'fight' });
+      if (id !== 'chibi' && id !== 'mame' && id !== 'kohaku' && (id !== 'mikeba' || st.boss)) o.push({ label: 'けんかを うる', value: 'fight' });
       o.push({ label: 'やめる', value: null });
       const v = await this.ask(`${c.name}　${this.heartText(id)}`, o);
       if (!v) break;

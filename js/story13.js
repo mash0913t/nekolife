@@ -1,4 +1,4 @@
-// ミケばあの ひみつ：まちの ボスに なると けんかを うれる。じつは でんせつの しょだい ボス「みかづきの ミケ」で、とても つよい
+// ミケばあの ひみつ：まちの ボスに なると「けんかを うる」が でる（それまでは なにも におわせない）。じつは でんせつの しょだい ボス「みかづきの ミケ」で、とても つよい
 // Story の なかみに まぜて つかう（this は Story）。ひっさつわざ（mikeran）は battle.js の MOVES
 import { MOVES } from './battle.js';
 import { ANCHORS } from './npc.js';
@@ -10,39 +10,30 @@ const ME = [12.3, 0.02, 30.9];
 ANCHORS.mikeDuel = { x: 13.5, y: 0.02, z: 30.9, yaw: -Math.PI / 2, r: 0, poses: ['stand'], keepAwake: true };
 
 export const LegendMike = {
-  goals13() {
-    const st = this.st, f = st.flags; if (!st.boss) return [];
-    return [[f.mikeMet ? 'でんせつの ボス「みかづきの ミケ」に かつ' : 'ミケばあに けんかを うってみる', !!f.sp_mikeba]];
-  },
-
   // あきちへ ばしょを うつす
   async mikeStage(c) {
     const g = this.g, pl = g.player; await g.ui.fade(true, 'あきち');
     c.mode = 'idle'; c.setAnchor('mikeDuel', true); c.hold = true; c.forcePose = 'stand'; c.place(13.5, 0.02, 30.9, -Math.PI / 2);
+    for (const o of g.npcs.all()) if (o !== c && o.active && o.mode !== 'follow' && Math.hypot(o.pos.x - 12.9, o.pos.z - 30.9) < 3) o.setAnchor(''); // ちかくの ねこは どく（mikeEnd の schedule で もどる）
     pl.m.place(ME[0], ME[1], ME[2], Math.PI / 2); pl.pose = 'stand'; g.rig.snap(pl); g.rig.cine = this.duelCam(c); await g.wait(0.2); await g.ui.fade(false);
   },
   // おわったら、ミケばあは いつもの ばしょへ
   async mikeEnd(c) {
-    const g = this.g; await g.ui.fade(true); c.hold = false; c.forcePose = null; g.rig.cine = null;
+    const g = this.g; await g.ui.fade(true); g.setAura(null); c.hold = false; c.forcePose = null; g.rig.cine = null;
     this.schedule(true); if (this.st.follower === c.id) c.follow(true); g.rig.snap(g.player); await g.ui.fade(false);
   },
 
   async evMikeFight(c) {
     const g = this.g, st = this.st, f = st.flags, d = st.daily, name = st.name, say = (t) => this.say(c.name, t);
-    // ボスに なるまでは、わらって かわされる
-    if (!st.boss) {
-      await say(f.mikeNo ? 'ふぉふぉ、まだ はやい はやい。\nまちの ボスに なったら、あいてを して やろう。' : 'ふぉふぉ、としよりに けんかを うるとは げんきじゃのう。\n……そうじゃな。おまえさんが まちの ボスに なったら、\nあいてを して やろう。');
-      f.mikeNo = 1; return;
-    }
     if (d.mikeWon) { await say('ふぉふぉ、きょうは もう こしが いたいわい。\nつづきは また あした じゃ。'); return; }
     if (!f.mikeMet) {
       await say('ほう。ボスに なった おまえさんが、\nこの わしに けんかを うるか。');
-      await say(f.mikeNo ? '……ふぉふぉ。よかろう。やくそく じゃったな。' : '……ふぉふぉ。よかろう。ボスの うつわ、みせて もらおう。');
+      await say('……ふぉふぉ。よかろう。ボスの うつわ、みせて もらおう。');
       await say('ここでは トメさんが おどろく。\nあきちへ ついて おいで。'); await this.mikeStage(c);
-      c.cat.play('hiss', 0.7); g.audio.meow(0.7, 1.2, 0.2, 'growl'); g.rig.shake = 0.05; await g.wait(0.7);
-      await this.say('', 'まがっていた せなかが、すっと のびた。\nあたりの とりが、いっせいに とびたった。');
+      g.setAura(c); c.cat.play('hiss', 0.7); g.audio.meow(0.7, 1.2, 0.2, 'growl'); g.rig.shake = 0.05; await g.wait(0.7);
+      await this.say('', 'まがっていた せなかが、すっと のびた。\nからだから、むらさきの オーラが たちのぼる……！');
       await say('てかげんは せんぞ。……わかぞう。'); f.mikeMet = 1;
-    } else { await say(f.sp_mikeba ? 'ふぉふぉ、また やるかね。\nこんどは まけんぞ。' : 'ふぉふぉ、こりずに きたか。\nその めは きらいじゃ ないぞ。'); await this.mikeStage(c); }
+    } else { await say(f.sp_mikeba ? 'ふぉふぉ、また やるかね。\nこんどは まけんぞ。' : 'ふぉふぉ、こりずに きたか。\nその めは きらいじゃ ないぞ。'); await this.mikeStage(c); g.setAura(c); }
     const v = await this.ask(`ミケばあ（レベル ${MIKE.lv}）`, [{ label: 'しょうぶを いどむ', sub: f.sp_mikeba ? 'まちで いちばん つよい ねこ' : 'とんでもなく つよそうだ……', value: 1 }, { label: 'やめておく', value: 0 }]);
     g.rig.cine = null; if (v) await this.mikeBout(c); else await say('ふぉふぉ。ひきぎわを しるのも、ボスの うつわじゃ。');
     await this.mikeEnd(c);

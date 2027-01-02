@@ -10,6 +10,7 @@ import { UI, bindTouch } from './ui.js';
 import { Sound } from './audio.js';
 import { PICK } from './catvoice.js';
 import { Npcs, CAST } from './npc.js';
+import { Aura } from './aura.js';
 import { Battle, MOVES, SKY, SKY_IDS, spMoves, movesFor, statsFor, xpNeed, MAX_LV } from './battle.js';
 import { Story, ITEMS, COLLAR, CAT_LIST, CITY_CATS, PEOPLE_LIST } from './story.js';
 import { ENDINGS } from './story3.js';
@@ -123,6 +124,8 @@ class Game {
 
   // ---- 小さな 道具 ----
   wait(sec) { return new Promise((r) => this.timers.push({ t: sec, fn: r })); }
+  // オーラを つける（けすときは setAura(null)）
+  setAura(who, colors) { if (this.auraFx) { this.auraFx.dispose(); this.auraFx = null; } if (who) this.auraFx = new Aura(this.scene, who, colors); }
   tween(dur, fn) { return new Promise((r) => this.tweens.push({ t: 0, dur, fn, r })); }
   screenPos(v) { _p.copy(v).project(this.camera); const r = this.canvas.getBoundingClientRect(); return { x: (_p.x * 0.5 + 0.5) * r.width, y: (-_p.y * 0.5 + 0.5) * r.height }; }
   pushPlayer(nx, nz, pen) { const m = this.player.m, x = m.pos.x, z = m.pos.z; this.town.col.move(m.pos, m.r, m.h, nx * pen, nz * pen, 0.2, null); if (m.grounded) m.holdEdge(x, z); } // おされても ふちから おちない
@@ -190,7 +193,7 @@ class Game {
         for (const [t, done] of g.main) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t));
         b.appendChild(el('h2', '', 'みなと')).style.marginTop = '0.8em';
         for (const [t, done] of g.port) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t));
-        for (const [k, nm] of [['boss', 'ボスねこへの みち'], ['legend', 'でんせつの ボス'], ['family', 'かぞく'], ['home', 'まちの いえと おみせ'], ['weather', 'あさと あめの ひ'], ['island', 'ねこじま'], ['sky', 'たかい ところの ねこと ひっさつわざ'], ['outskirts', 'うらやまと ねこがわ'], ['westhill', 'にしの おか'], ['heir', 'つぎの ボス'], ['trip', 'ひかりまちへの たび'], ['lost', 'まいごの コハク'], ['city', 'ひかりまちの くらし'], ['cityeast', 'ひがし ひかり（ひかりまちの ひがしがわ）'], ['friends', 'みんな ともだち']]) if (g[k].length) { b.appendChild(el('h2', '', nm)).style.marginTop = '0.8em'; for (const [t, done] of g[k]) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t)); }
+        for (const [k, nm] of [['boss', 'ボスねこへの みち'], ['family', 'かぞく'], ['home', 'まちの いえと おみせ'], ['weather', 'あさと あめの ひ'], ['island', 'ねこじま'], ['sky', 'たかい ところの ねこと ひっさつわざ'], ['outskirts', 'うらやまと ねこがわ'], ['westhill', 'にしの おか'], ['heir', 'つぎの ボス'], ['trip', 'ひかりまちへの たび'], ['lost', 'まいごの コハク'], ['city', 'ひかりまちの くらし'], ['cityeast', 'ひがし ひかり（ひかりまちの ひがしがわ）'], ['friends', 'みんな ともだち']]) if (g[k].length) { b.appendChild(el('h2', '', nm)).style.marginTop = '0.8em'; for (const [t, done] of g[k]) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t)); }
         b.appendChild(el('h2', '', 'そのほか')).style.marginTop = '0.8em';
         for (const [t, done] of g.opt) b.appendChild(el('div', 'goal' + (done ? ' done' : ''), t));
         // いま やることが みえる ところまで すすめる
@@ -322,6 +325,7 @@ class Game {
       btn.run = inp.runOn && st.hunger > 0; ui.runState(inp.runOn, inp.virt.down.has('sneak'));
       pl.update(dt, ctl ? inp : null, this.rig.yaw, this.env);
       this.npcs.update(dt, this);
+      if (this.auraFx && !ui.menu) this.auraFx.update(dt);
       if (this.mode === 'play') for (const c of this.npcs.all()) {
         if (!c.active || c.hold || c.dist > 0.6) continue;
         const dx = pl.pos.x - c.pos.x, dz = pl.pos.z - c.pos.z, d = Math.hypot(dx, dz);
